@@ -1,4 +1,4 @@
-# $OpenBSD: Makefile,v 1.10 2021/10/29 15:57:09 matthieu Exp $
+# $OpenBSD: Makefile,v 1.11 2026/11/30 14:47:18 landry Exp $
 .include <bsd.xconf.mk>
 
 EPOXY=	${.CURDIR}/../../dist/libepoxy
@@ -7,7 +7,7 @@ LIB=	epoxy
 
 EPOXY_MAJOR=	1
 EPOXY_MINOR=	5
-EPOXY_TINY=	9
+EPOXY_TINY=	10
 
 INCSDIR=	${X11BASE}/include/epoxy
 
