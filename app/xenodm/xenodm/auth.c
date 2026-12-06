@@ -259,7 +259,7 @@ MakeServerAuthFile (struct display *d, FILE ** file, uid_t uid, gid_t gid)
 		d->authFile = NULL;
 		return false;
 	    }
-	    snprintf (d->authFile, len, "%s/%s/%s/A%s-XXXXXX",
+	    snprintf (d->authFile, len, "%s/%s/%s/A%s-XXXXXXXXXX",
 		      authDir, authdir1, authdir2, cleanname);
 	    fd = mkstemp (d->authFile);
 	    if (fd == -1) {
