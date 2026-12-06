@@ -71,7 +71,6 @@ int
 main (int argc, char **argv)
 {
     mode_t oldumask;
-    char cmdbuf[1024];
 
     /* make sure at least world write access is disabled */
     if (((oldumask = umask(022)) & 002) == 002)
@@ -104,12 +103,6 @@ main (int argc, char **argv)
 	nofork_session = 1;
     LogInfo ("Starting\n");
 
-    if (nofork_session == 0) {
-	/* Clean up any old Authorization files */
-	/* AUD: all good? */
-	snprintf(cmdbuf, sizeof(cmdbuf), "/bin/rm -f %s/authdir/authfiles/A*", authDir);
-	system(cmdbuf);
-    }
     parent_pid = getpid ();
     (void) signal (SIGTERM, StopAll);
     (void) signal (SIGINT, StopAll);
@@ -610,7 +603,13 @@ StartDisplay (struct display *d)
     {
         Debug ("SetLocalAuthorization %s, auth %s\n",
                d->name, d->authNames[0]);
-        SetLocalAuthorization (d);
+	SetLocalAuthorization (d);
+	if (d->authorizations == NULL || d->authNum == 0)
+	{
+	    LogError ("Cannot set authorization for display %s\n", d->name);
+	    StopDisplay (d);
+	    return;
+	}
     }
     if (d->serverPid == -1 && !StartServer (d))
     {

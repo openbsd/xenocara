@@ -157,9 +157,14 @@ CleanUpFileName (char *src, char *dst, int len)
  * Returns: 0 if already exists, 1 if created, < 0 if error occurred
  */
 static int
-CheckServerAuthDir (const char *path, struct stat *statb, int mode)
+CheckServerAuthDir (const char *path, struct stat *statb, int mode, bool follow)
 {
-    int r = stat(path, statb);
+    int r;
+
+    if (follow)
+	r = stat(path, statb);
+    else
+	r = lstat(path, statb);
 
     if (r == -1) {
 	if (errno == ENOENT) {
@@ -182,6 +187,21 @@ CheckServerAuthDir (const char *path, struct stat *statb, int mode)
 	}
     }
     return r;
+}
+
+static int
+SecureServerAuthDir (const char *path)
+{
+    struct stat statb;
+
+    if (CheckServerAuthDir(path, &statb, 0711, false) < 0)
+	return -1;
+    if (chown(path, getuid(), getgid()) == -1 || chmod(path, 0711) == -1) {
+	LogError ("cannot secure authentication directory %s: %s\n",
+		  path, _SysErrorMsg (errno));
+	return -1;
+    }
+    return 0;
 }
 
 static char authdir1[] = "authdir";
@@ -212,7 +232,7 @@ MakeServerAuthFile (struct display *d, FILE ** file, uid_t uid, gid_t gid)
 	    CleanUpFileName (d->name, cleanname, NAMELEN - 8);
 
 	    /* Make authDir if it doesn't already exist */
-	    r = CheckServerAuthDir(authDir, &statb, 0755);
+	    r = CheckServerAuthDir(authDir, &statb, 0755, true);
 	    if (r < 0) {
 		return false;
 	    }
@@ -224,29 +244,20 @@ MakeServerAuthFile (struct display *d, FILE ** file, uid_t uid, gid_t gid)
 		return false;
 
 	    snprintf (d->authFile, len, "%s/%s", authDir, authdir1);
-	    r = CheckServerAuthDir(d->authFile, &statb, 0700);
-	    if (r == 0) {
-		if (statb.st_uid != uid)
-		    (void) chown(d->authFile, uid, statb.st_gid);
-		if ((statb.st_mode & 0077) != 0)
-		    (void) chmod(d->authFile, statb.st_mode & 0700);
-	    } else if (r < 0) {
-		free (d->authFile);
-		d->authFile = NULL;
-		return false;
-	    } else {
-		(void) chown(d->authFile, uid, gid);
-	    }
-
-	    snprintf (d->authFile, len, "%s/%s/%s",
-		      authDir, authdir1, authdir2);
-	    r = CheckServerAuthDir(d->authFile, &statb, 0700);
+	    r = SecureServerAuthDir(d->authFile);
 	    if (r < 0) {
 		free (d->authFile);
 		d->authFile = NULL;
 		return false;
-	    } else {
-		(void) chown(d->authFile, uid, gid);
+	    }
+
+	    snprintf (d->authFile, len, "%s/%s/%s",
+		      authDir, authdir1, authdir2);
+	    r = SecureServerAuthDir(d->authFile);
+	    if (r < 0) {
+		free (d->authFile);
+		d->authFile = NULL;
+		return false;
 	    }
 	    snprintf (d->authFile, len, "%s/%s/%s/A%s-XXXXXX",
 		      authDir, authdir1, authdir2, cleanname);
@@ -311,9 +322,12 @@ SaveServerAuthorizations (
     }
     else
     {
-	fchown(fileno(auth_file), uid, gid);
-	Debug ("File: %s auth: %p\n", d->authFile, auths);
 	ret = true;
+	if (fchown(fileno(auth_file), uid, gid) == -1) {
+		err = errno;
+		ret = false;
+	}
+	Debug ("File: %s auth: %p\n", d->authFile, auths);
 	if (count == 0)
 	{
 		/*
@@ -374,7 +388,7 @@ SaveServerAuthorizations (
 	LogError ("Cannot write to server authorization file %s%s%s\n",
 		  d->authFile,
 		  err ? ": " : "",
-		  err ? _SysErrorMsg (errno) : "");
+		  err ? _SysErrorMsg (err) : "");
 	free (d->authFile);
 	d->authFile = NULL;
     }
