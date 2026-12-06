@@ -1,5 +1,5 @@
 
-# $OpenBSD: 3RDPARTY,v 1.478 2026/11/20 21:50:54 matthieu Exp $
+# $OpenBSD: 3RDPARTY,v 1.479 2026/12/06 16:33:32 matthieu Exp $
 #
 Package: 	Freetype
 Version:	2.15.0
@@ -9,13 +9,13 @@ Archive Site:	http://download.savannah.gnu.org/releases/freetype/
 
 Package:	xterm
 Version:	410
-Current Vers:	412
+Current Vers:	413
 Maintainer:	Thomas E. Dickey
 Archive Site:	https://xterm.dev
 
 Package:	Mesa
 Version		25.0.7
-Current Vers:	26.2.6
+Current Vers:	26.2.8
 Maintainer:	Brian Paul
 Archive Site:	https://archive.mesa3d.org/
 
