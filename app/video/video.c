@@ -1,4 +1,4 @@
-/*	$OpenBSD: video.c,v 1.41 2021/10/25 09:30:33 matthieu Exp $	*/
+/*	$OpenBSD: video.c,v 1.42 2026/12/28 12:21:56 mglocker Exp $	*/
 /*
  * Copyright (c) 2010 Jacob Meuser <jakemsr@openbsd.org>
  *
@@ -1553,7 +1553,6 @@ mmap_init(struct video *vid)
 	/* mmap the buffers */
 	for (i = 0; i < MMAP_NUM_BUFS; i++) {
 		buf.type = V4L2_BUF_TYPE_VIDEO_CAPTURE;
-		buf.memory = V4L2_MEMORY_MMAP;
 		buf.index = i;
 		r = ioctl(vid->dev.fd, VIDIOC_QUERYBUF, &buf);
 		if (r == -1) {
