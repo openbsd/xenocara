@@ -1,5 +1,5 @@
 
-# $OpenBSD: 3RDPARTY,v 1.480 2026/12/20 09:45:56 matthieu Exp $
+# $OpenBSD: 3RDPARTY,v 1.481 2026/12/28 09:05:11 matthieu Exp $
 #
 Package: 	Freetype
 Version:	2.15.0
@@ -8,8 +8,8 @@ Maintainer:	Freetype.org
 Archive Site:	http://download.savannah.gnu.org/releases/freetype/
 
 Package:	xterm
-Version:	410
-Current Vers:	414
+Version:	415
+Current Vers:	415
 Maintainer:	Thomas E. Dickey
 Archive Site:	https://xterm.dev
 
