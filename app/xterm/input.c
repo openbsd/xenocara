@@ -1,4 +1,4 @@
-/* $XTermId: input.c,v 1.390 2026/04/07 22:53:42 tom Exp $ */
+/* $XTermId: input.c,v 1.394 2026/11/22 22:39:33 tom Exp $ */
 
 /*
  * Copyright 1999-2025,2026 by Thomas E. Dickey
@@ -312,7 +312,7 @@ IsControlOutput(const KEY_DATA * kd)
  * control ?   0x7f DEL
  */
 static Bool
-IsControlAlias(KEY_DATA * kd)
+IsControlAlias(const KEY_DATA * kd)
 {
     Bool result = False;
 
@@ -336,6 +336,9 @@ visibleModkeyModes(ModkeyModes value)
 	CASETYPE(modifyStringKeys);
 	CASETYPE(modifyModifierKeys);
 	CASETYPE(modifySpecialKeys);
+	case maxModkeyModes:
+	    default:
+		break;
     }
     return result;
 }
@@ -646,7 +649,7 @@ ModifyOtherKeys(XtermWidget xw,
 		KEY_DATA * kd,
 		unsigned modify_parm)
 {
-    TKeyboard *keyboard = &(xw->keyboard);
+    const TKeyboard *keyboard = &(xw->keyboard);
     Bool result = False;
 
     /*
@@ -994,7 +997,7 @@ Input(XtermWidget xw,
     const Char *string;
 
     TKeyboard *keyboard = &(xw->keyboard);
-    TScreen *screen = TScreenOf(xw);
+    const TScreen *screen = TScreenOf(xw);
 
     int j;
     int key = False;

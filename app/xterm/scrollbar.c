@@ -1,4 +1,4 @@
-/* $XTermId: scrollbar.c,v 1.217 2026/04/07 22:23:47 tom Exp $ */
+/* $XTermId: scrollbar.c,v 1.225 2026/10/19 08:11:57 tom Exp $ */
 
 /*
  * Copyright 2000-2024,2026 by Thomas E. Dickey
@@ -373,6 +373,31 @@ ResizeScrollBar(XtermWidget xw)
 }
 
 void
+SetWindowTop(XtermWidget xw, int top)
+{
+    TScreen *screen = TScreenOf(xw);
+    if (screen->no_copy_area && ScrnHaveSelection(screen)) {
+	int diff = screen->topline - top;
+#define AdjustCells(start,finish) do { \
+	    if ((screen->start.row != screen->finish.row \
+	      || screen->start.col != screen->finish.col)) { \
+		screen->start.row += diff; \
+		screen->finish.row += diff; \
+		TRACE(("\t" #start " %d.%d " #finish " %d.%d\n", \
+			screen->start.row, screen->start.col, \
+			screen->finish.row, screen->finish.col)); \
+	    } \
+	} while (0)
+	TRACE(("SetWindowTop %d => %d\n", screen->topline, top));
+	AdjustCells(startH, endH);
+	AdjustCells(startRaw, endRaw);
+	AdjustCells(startSel, endSel);
+	AdjustCells(startExt, endExt);
+    }
+    screen->topline = top;
+}
+
+void
 WindowScroll(XtermWidget xw, int top, Bool always)
 {
     TScreen *screen = TScreenOf(xw);
@@ -415,17 +440,40 @@ WindowScroll(XtermWidget xw, int top, Bool always)
 		scrolltop = lines;
 		refreshtop = scrollheight;
 	    }
-	    scrolling_copy_area(xw, scrolltop, scrollheight, -i);
-	    screen->topline = top;
 
-	    ScrollSelection(screen, i, True);
+	    if (screen->no_copy_area) {
+		int nnn;
 
-	    xtermClear2(xw,
-			OriginX(screen),
-			OriginY(screen) + refreshtop * FontHeight(screen),
-			(unsigned) Width(screen),
-			(unsigned) (lines * FontHeight(screen)));
-	    ScrnRefresh(xw, refreshtop, 0, lines, MaxCols(screen), False);
+		SetWindowTop(xw, top);
+
+		/*
+		 * Scrolling shifts all of the lines on the screen to/from the
+		 * saved-lines area.
+		 */
+		for (nnn = -top; nnn <= screen->max_row - top; nnn++) {
+		    LineLimits ll;
+		    /* *INDENT-EQLS* */
+		    int row    = INX2ROW(screen, top + nnn);
+		    int actual = top + row;
+		    memset(&ll, 0, sizeof(ll));
+		    ll.col_end = screen->max_col;
+		    ll.num_col = ll.col_end - ll.col_1st + 1;
+		    LineRefresh(xw, &ll, actual, True);
+		    free(ll.sizes);
+		}
+	    } else {
+		scrolling_copy_area(xw, scrolltop, scrollheight, -i);
+		SetWindowTop(xw, top);
+
+		ScrollSelection(screen, i, True);
+
+		xtermClear2(xw,
+			    OriginX(screen),
+			    OriginY(screen) + refreshtop * FontHeight(screen),
+			    (unsigned) Width(screen),
+			    (unsigned) (lines * FontHeight(screen)));
+		ScrnRefresh(xw, refreshtop, 0, lines, MaxCols(screen), False);
+	    }
 
 #if OPT_BLINK_CURS || OPT_BLINK_TEXT
 	    RestartBlinking(xw);
@@ -655,7 +703,7 @@ CompareWidths(const char *a, const char *b, int *modifier)
 }
 
 static long
-params_to_pixels(TScreen *screen, String *params, Cardinal n)
+params_to_pixels(TScreen *screen, const String *params, Cardinal n)
 {
     int mult = 1;
     const char *s;
@@ -690,7 +738,7 @@ params_to_pixels(TScreen *screen, String *params, Cardinal n)
 }
 
 static long
-AmountToScroll(Widget w, String *params, Cardinal nparams)
+AmountToScroll(Widget w, const String *params, Cardinal nparams)
 {
     long result = 0;
     XtermWidget xw;
@@ -753,11 +801,11 @@ HandleScrollTo(
 	int value;
 	int to_top = (screen->topline - screen->savedlines);
 	if (!x_strcasecmp(params[0], "begin")) {
-	    amount = to_top * FontHeight(screen);
+	    amount = (long) (to_top * FontHeight(screen));
 	} else if (!x_strcasecmp(params[0], "end")) {
-	    amount = -to_top * FontHeight(screen);
+	    amount = (long) (-to_top * FontHeight(screen));
 	} else if ((value = atoi(params[0])) >= 0) {
-	    amount = (value + to_top) * FontHeight(screen);
+	    amount = (long) ((value + to_top) * FontHeight(screen));
 	} else {
 	    amount = 0;
 	}

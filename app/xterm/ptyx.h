@@ -1,4 +1,4 @@
-/* $XTermId: ptyx.h,v 1.1165 2026/02/16 18:30:52 tom Exp $ */
+/* $XTermId: ptyx.h,v 1.1187 2026/12/21 23:33:14 tom Exp $ */
 
 /*
  * Copyright 1999-2025,2026 by Thomas E. Dickey
@@ -410,6 +410,7 @@ typedef struct {
 #define MAX_U_STRING	65535u		/* string-length */
 
 /* constants used for utf8 mode */
+#define UCS_UNDER2	0x2017		/* DOUBLE LOW LINE */
 #define UCS_VS15	0xfe0e
 #define UCS_VS16	0xfe0f
 #define UCS_REPL	0xfffd
@@ -454,6 +455,7 @@ typedef struct {
 	ParmType	a_nparam;	/* # of parameters		*/
 	ParmType	a_param[NPARAM]; /* Parameters			*/
 	Char		a_radix[NPARAM]; /* Parameters			*/
+	int		a_colon[NPARAM]; /* separate with ':' vs ';'	*/
 } ANSI;
 
 #define TEK_FONT_LARGE  0
@@ -1634,10 +1636,14 @@ typedef enum {
 #define if_OPT_AIX_COLORS(screen, code) /* nothing */
 #endif
 
+#define SKIP_SGR	{ item = nparam; }
+
 #if OPT_256_COLORS || OPT_88_COLORS || OPT_ISO_COLORS
 # define if_OPT_ISO_COLORS(screen, code) if (screen->colorMode) code
+# define if_OPT_ISO_COLOR2(screen, code) if (screen->colorMode) code else SKIP_SGR
 #else
 # define if_OPT_ISO_COLORS(screen, code) /* nothing */
+# define if_OPT_ISO_COLOR2(screen, code) SKIP_SGR
 #endif
 
 #if OPT_DIRECT_COLOR
@@ -1884,6 +1890,8 @@ typedef struct {
 	Char    *next;
 	Char    *last;
 	int      update;	/* HandleInterpret */
+	Boolean	 stateful;
+	Boolean	 fake;
 #if OPT_WIDE_CHARS
 	IChar    utf_data;	/* resulting character */
 	size_t   utf_size;	/* ...number of bytes decoded */
@@ -1965,8 +1973,6 @@ typedef Char RowData;		/* wrap/blink, and DEC single-double chars */
 #define LINEFLAG_BITS		4
 #define LINEFLAG_MASK		BITS2MASK(LINEFLAG_BITS)
 
-#define GetLineFlags(ld)	((ld)->bufHead & LINEFLAG_MASK)
-
 #if OPT_DEC_CHRSET
 #define SetLineFlags(ld,xx)	(ld)->bufHead = (RowData) ((ld->bufHead & (DBLCS_MASK << LINEFLAG_BITS)) | (xx & LINEFLAG_MASK))
 #else
@@ -2000,6 +2006,20 @@ typedef struct {
 } LineData;
 
 typedef const LineData CLineData;
+
+typedef struct {
+    /* parameters set by caller */
+    int col_1st;
+    int col_end;
+    int num_col;		/* number of columns, e.g., end - 1st + 1 */
+    /* in/out working parameters for LineRefresh */
+    int level;			/* level in recursion */
+    Char *sizes;
+    unsigned chg_gc;
+#if OPT_WIDE_ATTRS
+    unsigned chg_attr;
+#endif
+} LineLimits;
 
 /*
  * We use CellData in a few places, when copying a cell's data to a temporary
@@ -2477,6 +2497,7 @@ typedef enum {
 	, STEADY_UNDERLINE
 	, BLINK_BAR
 	, STEADY_BAR
+	, INITIAL_CURSOR
 } XtCursorStyle;
 
 #if OPT_GRAPHICS
@@ -2585,6 +2606,8 @@ typedef struct {
 	int		cur_decsace;	/* parameter for DECSACE	*/
 	int		checksum_ext;	/* extensions for DECRQCRA	*/
 	int		checksum_ext0;	/* initial checksumExtension	*/
+	int		margin_opts;	/* left/right margin options	*/
+	int		margin_opts0;	/* initial margin options	*/
 #endif
 #if OPT_WIDE_CHARS
 	Boolean		wide_chars;	/* true when 16-bit chars	*/
@@ -2757,9 +2780,11 @@ typedef struct {
 	Boolean		force_packed;	/* true to override proportional */
 #if OPT_BOX_CHARS
 	Boolean		force_box_chars;/* true if we assume no boxchars */
+	Boolean		drawn_underlines;/* true if drawn underlines	*/
 	Boolean		broken_box_chars;/* true if broken boxchars	*/
 	Boolean		assume_all_chars;/* true to allow missing chars */
 	Boolean		allow_packing;	/* true to allow packed-fonts	*/
+	int		line_width;	/* nonzero increases line width */
 #endif
 #if OPT_BOX_CHARS || OPT_WIDE_CHARS
 	Boolean		force_all_chars;/* true to outline missing chars */
@@ -2785,6 +2810,7 @@ typedef struct {
 
 	int		cursor_state;	/* ON, OFF, or BLINKED_OFF	*/
 	int		cursor_busy;	/* do not redraw...		*/
+	int		initial_cursor;	/* see DECSCUSR			*/
 	Boolean		cursor_underline; /* true if cursor is in underline mode */
 	Boolean         cursor_bar;     /* true if cursor is in bar mode */
 	XtCursorShape	cursor_shape;
@@ -2871,6 +2897,8 @@ typedef struct {
 	Boolean		do_wrap;	/* true if cursor in last column
 					    and character just output    */
 
+	Boolean		brokenCopyArea;	/* resource for no_copy_area */
+	Boolean		no_copy_area;	/* true to suppress XCopyArea calls */
 	int		incopy;		/* 0 idle; 1 XCopyArea issued;
 					    -1 first GraphicsExpose seen,
 					    but last not seen		*/
@@ -3370,6 +3398,7 @@ typedef enum {
     , mfkParam    = 2		/* modifier parameter is second */
     , mfkPrivate  = 3		/* mark this as a private control */
     , mfkExtended = 4		/* modify all special keys */
+    , maxMfkModes		/* one past the last used index */
 } MfkModes;			/* also modifyCursorKeys, modifyKeypadKeys */
 
 typedef enum {
@@ -3377,10 +3406,11 @@ typedef enum {
     , mokUser     = 1		/* user-friendly modified-keys */
     , mokProgram  = 2		/* program-friendly modified-keys */
     , mokExtended = 3		/* modify all ordinary keys */
+    , maxMokModes		/* one past the last used index */
 } MokModes;			/* modifyOtherKeys */
 
 typedef enum {
-    modifyKeyboard = 0		/* mode */
+    modifyKeyboard = 0		/* enable/disable modifiers for non-VT220 */
     , modifyCursorKeys   = 1	/* keysym parameterized mode */
     , modifyFunctionKeys = 2	/* keysym parameterized mode */
     , modifyKeypadKeys   = 3	/* keysym non-parameterized mode */
@@ -3388,6 +3418,7 @@ typedef enum {
     , modifyStringKeys   = 5	/* reserved */
     , modifyModifierKeys = 6	/* used by Xutf8LookupString, etc */
     , modifySpecialKeys  = 7	/* other special/non-parameterized keysyms */
+    , maxModkeyModes		/* one past the last used index */
 } ModkeyModes;
 
 typedef struct
@@ -3848,11 +3879,16 @@ typedef struct {
 #define PrinterOf(screen) (screen)->printer_state
 
 #ifdef SCROLLBAR_RIGHT
-#define OriginX(screen) (((term->misc.useRight)?0:ScrollbarWidth(screen)) + screen->border)
+#define UseRightSb(screen) ((term)->misc.useRight)
+#define RightSb(screen) (UseRightSb(screen) ? ScrollbarWidth(screen) : 0)
+#define LeftSb(screen)  (UseRightSb(screen) ? 0 : ScrollbarWidth(screen))
 #else
-#define OriginX(screen) (ScrollbarWidth(screen) + screen->border)
+#define UseRightSb(screen) False
+#define RightSb(screen) 0
+#define LeftSb(screen)  ScrollbarWidth(screen)
 #endif
 
+#define OriginX(screen) (LeftSb(screen) + screen->border)
 #define OriginY(screen) (screen->border)
 
 #define CursorMoved(screen) \

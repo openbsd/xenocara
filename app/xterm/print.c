@@ -1,4 +1,4 @@
-/* $XTermId: print.c,v 1.184 2026/04/07 23:12:06 tom Exp $ */
+/* $XTermId: print.c,v 1.186 2026/10/19 07:53:34 tom Exp $ */
 
 /*
  * Copyright 1997-2025,2026 by Thomas E. Dickey
@@ -118,7 +118,7 @@ printCursorLine(XtermWidget xw)
 static void
 printLine(XtermWidget xw, int row, unsigned chr, const PrinterFlags *p)
 {
-    TScreen *screen = TScreenOf(xw);
+    const TScreen *screen = TScreenOf(xw);
     int inx = ROW2INX(screen, row);
     LineData *ld;
     int last = MaxCols(screen);
@@ -259,7 +259,7 @@ printLines(XtermWidget xw, int top, int bot, const PrinterFlags *p)
 }
 
 void
-xtermPrintScreen(XtermWidget xw, Bool use_DECPEX, PrinterFlags *p)
+xtermPrintScreen(XtermWidget xw, Bool use_DECPEX, const PrinterFlags *p)
 {
     if (XtIsRealized((Widget) xw)) {
 	TScreen *screen = TScreenOf(xw);
@@ -294,7 +294,7 @@ xtermPrintScreen(XtermWidget xw, Bool use_DECPEX, PrinterFlags *p)
  *	8 = saved lines
  */
 void
-xtermPrintEverything(XtermWidget xw, PrinterFlags *p)
+xtermPrintEverything(XtermWidget xw, const PrinterFlags *p)
 {
     TScreen *screen = TScreenOf(xw);
     Boolean was_open = SPS.isOpen;
@@ -750,7 +750,7 @@ setPrinterControlMode(XtermWidget xw, int mode)
 }
 
 PrinterFlags *
-getPrinterFlags(XtermWidget xw, String *params, Cardinal *param_count)
+getPrinterFlags(XtermWidget xw, const String *params, const Cardinal *param_count)
 {
     /* *INDENT-OFF* */
     static const struct {

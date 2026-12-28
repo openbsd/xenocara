@@ -1,4 +1,4 @@
-/* $XTermId: misc.c,v 1.1131 2026/04/07 23:33:31 tom Exp $ */
+/* $XTermId: misc.c,v 1.1147 2026/12/21 01:12:03 Roman.Romanov Exp $ */
 
 /*
  * Copyright 1999-2025,2026 by Thomas E. Dickey
@@ -419,11 +419,11 @@ mergeExposeEvents(XEvent *target)
 	 */
 	if (p->window == q->window) {
 	    if (ExposeContains(p, q)) {
-		TRACE(("pending Expose...merged forward\n"));
+		TRACE_PENDING("Expose...merged forward");
 		merge_this = True;
 		next_event = *target;
 	    } else if (ExposeContains(q, p)) {
-		TRACE(("pending Expose...merged backward\n"));
+		TRACE_PENDING("Expose...merged backward");
 		merge_this = True;
 	    }
 	}
@@ -466,11 +466,11 @@ mergeConfigureEvents(XEvent *target)
 	TRACE_EVENT("pending", &next_event, (String *) 0, NULL);
 
 	if (p->window == q->window) {
-	    TRACE(("pending Configure...merged\n"));
+	    TRACE_PENDING("Configure...merged");
 	    merge_this = True;
 	}
 	if (!merge_this) {
-	    TRACE(("pending Configure...skipped\n"));
+	    TRACE_PENDING("Configure...skipped");
 	    XtDispatchEvent(target);
 	}
 	*target = next_event;
@@ -519,11 +519,11 @@ mergeButtonEvents(XEvent *target)
 	TRACE_EVENT("pending", &next_event, (String *) 0, NULL);
 
 	if (p->window == q->window) {
-	    TRACE(("pending ButtonEvent...merged\n"));
+	    TRACE_PENDING("ButtonEvent...merged");
 	    merge_this = True;
 	}
 	if (!merge_this) {
-	    TRACE(("pending ButtonEvent...skipped\n"));
+	    TRACE_PENDING("ButtonEvent...skipped");
 	    XtDispatchEvent(target);
 	}
 	*target = next_event;
@@ -584,8 +584,8 @@ xevents(XtermWidget xw)
     if (need_cleanup)
 	NormalExit();
 
-    if (screen->scroll_amt)
-	FlushScroll(xw);
+    ScrollJump(xw, screen->scroll_amt);
+
     /*
      * process timeouts, relying on the fact that XtAppProcessEvent
      * will process the timeout and return without blockng on the
@@ -3423,6 +3423,14 @@ ManipulateSelectionData(XtermWidget xw, TScreen *screen, char *buf, int final)
 
 /***====================================================================***/
 
+/*
+ * Check if a (possibly multibyte) character in an OSC string is printable.
+ * As a special case, allow for UTF-8 encoding even though this is outside
+ * the scope of ECMA-48.
+ *
+ * If the character is a single byte, fold it down to 32-126 to accommodate
+ * ECMA-48 Section 9.
+ */
 static Bool
 xtermIsPrintable(XtermWidget xw, Char **bufp, Char *last)
 {
@@ -3440,25 +3448,33 @@ xtermIsPrintable(XtermWidget xw, Char **bufp, Char *last)
 
 	if (decodeUtf8(screen, fakePtyData(&data, cp, last))) {
 	    if (!is_UCS_SPECIAL(data.utf_data)
+		&& my_wcwidth((wchar_t) data.utf_data) > 0
 		&& (data.utf_data >= 128 ||
 		    ansi_table[data.utf_data] == CASE_PRINT)) {
-		next += (data.utf_size - 1);
+		next += data.utf_size;
 		result = True;
-	    } else {
-		result = False;
+	    } else if (ansi_table[*cp] == CASE_PRINT) {
+		*cp = AsciiOf(*cp);
+		++next;
+		result = True;
 	    }
-	} else {
-	    result = False;
+	} else if (ansi_table[*cp] == CASE_PRINT) {
+	    *cp = AsciiOf(*cp);
+	    ++next;
+	    result = True;
 	}
     } else
 #endif
 #if OPT_C1_PRINT
 	if (screen->c1_printable
 	    && (*cp >= 128 && *cp < 160)) {
+	++next;
 	result = True;
     } else
 #endif
     if (ansi_table[*cp] == CASE_PRINT) {
+	*cp = AsciiOf(*cp);
+	++next;
 	result = True;
     }
     *bufp = next;
@@ -3484,6 +3500,7 @@ typedef enum {
     ,OSC_SetAnsiColor = 4
     ,OSC_GetAnsiColors = 5
     ,OSC_ColorMode = 6
+    ,OSC_DECSWT = 21
     ,OSC_SetupPointer = 22
     ,OSC_Unused_30 = 30		/* Konsole (unused) */
     ,OSC_Unused_31 = 31		/* Konsole (unused) */
@@ -3981,6 +3998,18 @@ report_allowable_ops(XtermWidget xw, char *value, int final)
 }
 #endif /* OPT_QUERY_ALLOW */
 
+static char *
+fold_7bits(Char *buffer)
+{
+    char *base = (char *) buffer;
+    char *temp = base;
+    int ch;
+    while ((ch = *temp) != 0) {
+	*temp++ = AsciiOf(ch);
+    }
+    return base;
+}
+
 /***====================================================================***/
 
 void
@@ -4011,31 +4040,33 @@ do_osc(XtermWidget xw, Char *oscbuf, size_t len, int final)
      */
     mode = 0;
     for (cp = oscbuf; *cp != '\0'; cp++) {
+	int ch = AsciiOf(*cp);
+	Char *save = cp;
 	switch (state) {
 	case 0:
-	    if (isdigit(*cp)) {
-		mode = 10 * mode + (*cp - '0');
+	    if (isdigit(ch)) {
+		mode = 10 * mode + (ch - '0');
 		if (mode > 65535) {
 		    TRACE(("do_osc found unknown mode %d\n", mode));
 		    return;
 		}
 		break;
 	    } else {
-		switch (*cp) {
+		switch (ch) {
 		case 'I':
-		    xtermLoadIcon(xw, (char *) ++cp);
+		    xtermLoadIcon(xw, fold_7bits(++cp));
 		    return;
 		case 'l':
-		    ChangeTitle(xw, (char *) ++cp);
+		    ChangeTitle(xw, fold_7bits(++cp));
 		    return;
 		case 'L':
-		    ChangeIconName(xw, (char *) ++cp);
+		    ChangeIconName(xw, fold_7bits(++cp));
 		    return;
 		}
 	    }
 	    /* FALLTHRU */
 	case 1:
-	    if (*cp != ';') {
+	    if (ch != ';') {
 		TRACE(("do_osc did not find semicolon offset %lu\n",
 		       (unsigned long) (cp - oscbuf)));
 		return;
@@ -4047,11 +4078,15 @@ do_osc(XtermWidget xw, Char *oscbuf, size_t len, int final)
 	    state = 3;
 	    /* FALLTHRU */
 	default:
-	    if (!xtermIsPrintable(xw, &cp, oscbuf + len)) {
+	    if (xtermIsPrintable(xw, &cp, oscbuf + len)) {
+		if (cp != save) {
+		    --cp;	/* we bumped cp past the last byte */
+		}
+	    } else {
 		switch (mode) {
-		case 0:
-		case 1:
-		case 2:
+		case OSC_IconBoth:
+		case OSC_IconOnly:
+		case OSC_TitleOnly:
 		    break;
 		default:
 		    TRACE(("do_osc found nonprinting char %02X offset %lu\n",
@@ -4167,6 +4202,12 @@ do_osc(XtermWidget xw, Char *oscbuf, size_t len, int final)
     case OSC_IconOnly:		/* new icon name only */
 	ChangeIconName(xw, buf);
 	break;
+
+    case OSC_DECSWT:
+	/* https://invisible-island.net/xterm/xterm.faq.html#bug_dxterm */
+	if (screen->terminal_id < 520)
+	    break;
+	/* FALLTHRU */
 
     case OSC_TitleOnly:	/* new title only */
 	ChangeTitle(xw, buf);
@@ -4943,7 +4984,7 @@ do_dcs(XtermWidget xw, Char *dcsbuf, size_t dcslen)
 		sprintf(reply, "%d%s", code, cp);
 	    } else if (!strcmp(cp, "t")) {	/* DECSLPP */
 		sprintf(reply, "%d%s",
-			((screen->max_row > 24) ? screen->max_row : 24),
+			((screen->max_row >= 24) ? (1 + screen->max_row) : 24),
 			cp);
 		TRACE(("reply DECSLPP\n"));
 	    } else if (!strcmp(cp, "$|")) {	/* DECSCPP */
@@ -5024,7 +5065,14 @@ do_dcs(XtermWidget xw, Char *dcsbuf, size_t dcslen)
 		ival = parse_int_param(&cp);
 
 #define GET_FMT_FKEYS(field) xw->keyboard.format_now.field
-#define FMT_FMT_FKEYS(field) sprintf(reply, ">%d;%dm", ival, GET_FMT_FKEYS(field))
+#define DFT_FMT_FKEYS(field) xw->keyboard.format_1st.field
+#define FMT_FMT_FKEYS(field) \
+		do { \
+		    if (GET_FMT_FKEYS(field) == DFT_FMT_FKEYS(field)) \
+			sprintf(reply, ">%df", ival); \
+		    else \
+			sprintf(reply, ">%d;%df", ival, GET_FMT_FKEYS(field)); \
+		} while (0)
 
 		switch (ival) {
 		case modifyKeyboard:
@@ -5059,14 +5107,15 @@ do_dcs(XtermWidget xw, Char *dcsbuf, size_t dcslen)
 
 #define GET_IGN_FKEYS(field) xw->keyboard.ignore_now.field
 #define GET_MOD_FKEYS(field) xw->keyboard.modify_now.field
-#define FMT_MOD_FKEYS(field) { \
-		if (GET_IGN_FKEYS(field)) \
-		    sprintf(reply, ">%d;%d:%dm", ival, \
-			    GET_MOD_FKEYS(field), \
-			    GET_IGN_FKEYS(field)); \
-		else \
-		    sprintf(reply, ">%d;%dm", ival, \
-			    GET_MOD_FKEYS(field)); \
+#define FMT_MOD_FKEYS(field) \
+		do { \
+		    if (GET_IGN_FKEYS(field)) \
+			sprintf(reply, ">%d;%d:%dm", ival, \
+				GET_MOD_FKEYS(field), \
+				GET_IGN_FKEYS(field)); \
+		    else \
+			sprintf(reply, ">%d;%dm", ival, \
+				GET_MOD_FKEYS(field)); \
 		} while (0)
 
 		switch (ival) {
@@ -5704,7 +5753,7 @@ do_dec_rqm(XtermWidget xw, int nparams, int *params)
 	    result = MdBool(screen->keepClipboard);
 	    break;
 	case srm_ALLOW_ALTBUF:
-	    result = MdBool(xw->misc.titeInhibit);
+	    result = MdBool(!xw->misc.titeInhibit);
 	    break;
 	case srm_SAVE_CURSOR:
 	    result = MdBool(screen->sc[screen->whichBuf].saved);
@@ -6173,7 +6222,6 @@ ChangeGroup(XtermWidget xw, const char *attribute, char *value)
      */
     titleIsUTF8 = isValidUTF8((Char *) value);
     if (IsSetUtf8Title(xw) && titleIsUTF8) {
-	TScreen *screen = TScreenOf(xw);
 	char *testc = malloc(strlen(value) + 1);
 	Char *nextc = (Char *) value;
 	Boolean ok8bit = True;
@@ -6189,7 +6237,7 @@ ChangeGroup(XtermWidget xw, const char *attribute, char *value)
 		nextc = convertFromUTF8(nextc, &ch);
 		if (ch > 255) {
 		    ok8bit = False;
-		} else if (!IsLatin1(screen, ch)) {
+		} else if (!IsLatin1(TScreenOf(xw), ch)) {
 		    ch = OnlyLatin1(ch);
 		}
 		*lastc++ = (Char) ch;

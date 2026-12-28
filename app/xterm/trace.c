@@ -1,4 +1,4 @@
-/* $XTermId: trace.c,v 1.254 2026/04/07 23:01:02 tom Exp $ */
+/* $XTermId: trace.c,v 1.258 2026/12/01 20:21:12 tom Exp $ */
 
 /*
  * Copyright 1997-2025,2026 by Thomas E. Dickey
@@ -324,8 +324,14 @@ visibleChars(const Char *buf, size_t len)
 	size_t limit = ((len + 1) * 8) + 1;
 
 	if (limit > used) {
-	    used = limit;
-	    result = realloc(result, used);
+	    char *check = realloc(result, limit);
+	    if (check == NULL) {
+		FreeAndNull(result);
+		used = 0;
+	    } else {
+		result = check;
+		used = limit;
+	    }
 	}
 	if (result != NULL) {
 	    char *dst = result;
@@ -392,8 +398,14 @@ visibleIChars(const IChar *buf, size_t len)
 	size_t limit = ((len + 1) * 12) + 1;
 
 	if (limit > used) {
-	    used = limit;
-	    result = realloc(result, used);
+	    char *check = realloc(result, limit);
+	    if (check == NULL) {
+		FreeAndNull(result);
+		used = 0;
+	    } else {
+		result = check;
+		used = limit;
+	    }
 	}
 	if (result != NULL) {
 	    char *dst = result;
@@ -607,11 +619,13 @@ visibleXError(int code)
 #if OPT_TRACE_FLAGS
 #define isScrnFlag(flag) ((flag) == LINEWRAPPED)
 
-static char *
-ScrnText(LineData *ld)
+static const char *
+ScrnText(const LineData *ld)
 {
     return visibleIChars(ld->charData, ld->lineSize);
 }
+
+#define LineFlags(ld) (ld)->bufHead
 
 #define SHOW_BAD_LINE(name, ld) \
 	Trace("OOPS " #name " bad row\n")
@@ -648,7 +662,7 @@ LineSetFlag(LineData *ld, int flag)
 }
 
 int
-LineTstFlag(LineData ld, int flag)
+LineTstFlag(const LineData *ld, int flag)
 {
     int code = 0;
     if (ld == 0) {
@@ -684,7 +698,7 @@ TraceAtomName(Display *dpy, Atom atom)
 void
 TraceScreen(XtermWidget xw, int whichBuf)
 {
-    TScreen *screen = TScreenOf(xw);
+    const TScreen *screen = TScreenOf(xw);
 
     if (screen->editBuf_index[whichBuf]) {
 	int row;
@@ -699,12 +713,15 @@ TraceScreen(XtermWidget xw, int whichBuf)
 
 		for (col = 0; col < ld->lineSize; ++col) {
 		    int ch = (int) ld->charData[col];
+		    unsigned attrs = ld->attribs[col];
 		    if (ch < ' ')
 			ch = ' ';
 		    if (ch == HIDDEN_CHAR)
 			ch = '?';
 		    else if (ch >= 127)
 			ch = '#';
+		    if (!(attrs & CHARDRAWN))
+			ch = '_';
 		    TRACE(("%c", ch));
 		}
 		TRACE((":\n"));

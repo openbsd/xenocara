@@ -1,5 +1,5 @@
 '\" t
-.\" $XTermId: xterm.man,v 1.946 2026/04/12 23:39:54 tom Exp $
+.\" $XTermId: xterm.man,v 1.961 2026/12/22 01:26:38 tom Exp $
 .\" ---------------------------------------------------------------------------
 .\" Copyright 1996-2025,2026 by Thomas E. Dickey
 .\" Copyright 1989  X Consortium
@@ -73,6 +73,7 @@
 .ie t .ds '  \(aq
 .el   .ds '  '
 .\}",
+.
 .SH NAME
 xterm \-
 terminal emulator for X
@@ -82,6 +83,7 @@ terminal emulator for X
 .SH SYNOPSIS
 .B \*n
 [\-\fItoolkitoption\fP \&...\&] [\-\fIoption\fP \&...\&] [\fIshell\fP]
+.
 .SH DESCRIPTION
 .hy 0
 .nh
@@ -94,7 +96,6 @@ If the underlying operating system supports
 terminal resizing capabilities (for example, the SIGWINCH signal in systems
 derived from 4.3BSD), \fI\*n\fP will use the facilities to notify programs
 running in the window whenever it is resized.
-.
 .PP
 The VT\fIxxx\fP and Tektronix 4014 terminals each have their own window
 so that you can edit text in one and
@@ -103,7 +104,6 @@ To maintain the correct aspect ratio (height/width), Tektronix graphics will
 be restricted to the largest box with a 4014's aspect ratio that will fit in
 the window.
 This box is located in the upper left area of the window.
-.
 .PP
 Although both windows may be displayed at the same time, one of them is
 considered the \*(``active\*('' window for receiving keyboard input and terminal
@@ -132,7 +132,7 @@ of characters as well as left/right margins.
 \fI\*N\fP does not support some other features which
 are not suitable for emulation, e.g., two-sessions.
 .PP
-Terminal database (\fIterminfo\fP (5) or \fItermcap\fP (5))
+Terminal database (\fBterminfo\fP(5) or \fBtermcap\fP(5))
 entries that work with \fI\*n\fP include
 .IP
 an optional platform-specific entry (\*(``__default_termname__\*(''),
@@ -185,16 +185,14 @@ but should set the terminal emulation level
 with the \fBdecTerminalID\fP resource.
 .PP
 On most systems, \fI\*n\fP will use the terminfo database.
-Some older systems use termcap.
+A few older systems use termcap.
 (The \*(``TERMCAP\*('' environment variable is not set if \fI\*n\fP is linked
 against a terminfo library, since the requisite information is not provided
 by the termcap emulation of terminfo libraries).
-.
 .PP
 Many of the special \fI\*n\fP features may be modified under program control
 through a set of escape sequences different from the standard VT\fIxxx\fP escape
 sequences (see \fIXterm Control Sequences\fP).
-.
 .PP
 The Tektronix 4014 emulation is also fairly good.
 It supports 12-bit graphics addressing, scaled to the window size.
@@ -219,7 +217,6 @@ and
 are the year, month, day, hour, minute and second when the COPY was performed
 (the file is created in the directory \fI\*n\fP
 is started in, or the home directory for a login \fI\*n\fP).
-.
 .PP
 Not all of the features described in this manual are necessarily available in
 this version of \fI\*n\fP.
@@ -233,7 +230,6 @@ pointer enters the window (selected) and unhighlights it when the pointer
 leaves the window (unselected).
 If the window is the focus window, then the text cursor is
 highlighted no matter where the pointer is.
-.
 .PP
 In VT\fIxxx\fP mode, there are escape sequences to activate and deactivate
 an alternate screen buffer, which is the same size as the display area
@@ -248,7 +244,6 @@ to switch to the alternate screen for editing and to restore the screen
 on exit.
 A popup menu entry makes it simple to switch between the normal and
 alternate screens for cut and paste.
-.
 .PP
 In either VT\fIxxx\fP or Tektronix mode,
 there are escape sequences to change the name of the windows.
@@ -256,14 +251,12 @@ Additionally, in VT\fIxxx\fP mode,
 \fI\*n\fP implements the window-manipulation control
 sequences from \fIdtterm\fP, such as resizing the window, setting its location
 on the screen.
-.
 .PP
 \fI\*N\fP allows character-based applications to receive mouse events (currently
 button-press and release events, and button-motion events)
 as keyboard control sequences.
 See \fIXterm Control Sequences\fP for details.
 .
-.\" ***************************************************************************
 .SH OPTIONS
 Because \fI\*n\fP uses the \fIX\ Toolkit\fP library,
 it accepts the standard \fIX\ Toolkit\fP command line options.
@@ -902,7 +895,7 @@ See also the discussion of the \fB\-u8\fP option which supports UTF-8 locales.
 .TP 8
 .B +lc
 Turn off support of automatic selection of locale encodings.
-Conventional 8bit mode or, in UTF-8 locales or with \fB\-u8\fP option,
+Conventional 8-bit mode or, in UTF-8 locales or with \fB\-u8\fP option,
 UTF-8 mode will be used.
 .TP 8
 .BI \-lcc " path"
@@ -1209,7 +1202,7 @@ than in VT\fIxxx\fP mode.
 Switching between the two windows is done using the
 \*(``Options\*('' menus.
 .IP
-Terminal database (\fIterminfo\fP (5) or \fItermcap\fP (5))
+Terminal database (\fBterminfo\fP(5) or \fBtermcap\fP(5))
 entries that work with \fI\*n\fR are:
 .IP
 \*(``tek4014\*('',
@@ -1408,6 +1401,7 @@ which it did not open for its own use.
 It is possible (though probably not portable) to have an application
 which passes an open file descriptor down to \fI\*n\fP past the
 initialization or the \fB\-S\fP option to a process running in the \fI\*n\fP.
+.
 .SS "Old Options"
 The following command line arguments are provided for compatibility with
 older versions.
@@ -1482,7 +1476,8 @@ See the \fB\-b\fP option, which controls the inner border of the \fI\*n\fP
 window.
 .TP 8
 .B \-display \fIdisplay\fP
-This option specifies the X server to contact; see X(__miscmansuffix__).
+This option specifies the X server to contact;
+see \fBX\fP(__miscmansuffix__).
 .TP 8
 .B \-fg \fIcolor\fP
 This option specifies the color to use for displaying text.
@@ -1506,7 +1501,7 @@ This is the same as \fB\-fn\fP.
 .TP 8
 .B \-geometry \fIgeometry\fP
 This option specifies the preferred size and position of the VT\fIxxx\fP window;
-see X(__miscmansuffix__).
+see \fBX\fP(__miscmansuffix__).
 .IP
 The normal geometry specification can be suffixed with \fB@\fP followed by a
 Xinerama screen specification; it can be either \fBg\fP for the global
@@ -1571,7 +1566,6 @@ for \*(``\fB\-rv\fP\*(''
 Abbreviated options also are supported, e.g.,
 \*(``\fB\-v\fP\*('' for \*(``\fB\-version\fP.\*(''
 .
-.
 .SH "RESOURCE CONVERTERS"
 \fI\*N\fP understands all of the core
 \fIX\ Toolkit\fP resource names and classes.
@@ -1583,6 +1577,7 @@ integers, and
 strings)
 along with their respective converters.
 Those resource types are not always sufficient:
+.
 .SS "Extended Booleans"
 \fIX\ Toolkit\fP boolean resources are useful,
 but having more than two values helps with configurability.
@@ -1603,6 +1598,7 @@ by checking for additional values in several cases:
 \fButf8Title\fP
 .RE
 .ad
+.
 .SS "Comma-separated Lists"
 \fI\*N\fP uses comma-separated lists for certain resources
 which denote features to enable or disable:
@@ -1658,15 +1654,18 @@ Finally, these resources are comma-separated lists of data:
 \fBfont\fP
 .RE
 .ad
+.
 .SS "Deferred resources"
 \fI\*N\fP may defer processing a resource until it is needed.
 For example, \fBfont2\fP through \fBfont7\fP are loaded as needed,
 to start faster.
 Again, the actual resource type is a string,
 parsed and used when needed.
+.
 .SH RESOURCES
 Application specific resources
 (e.g., \*(``\fB__default_class__.\fINAME\fR\*('') follow.
+.
 .SS "Application Resources"
 .TP 8
 .B "backarrowKeyIsErase\fP (class\fB BackarrowKeyIsErase\fP)"
@@ -1767,7 +1766,7 @@ The default is
 and is limited to the range 1 through 100.
 .TP 8
 .B "cursorTheme\fP (class\fB CursorTheme\fP)"
-The Xcursor(__miscmansuffix__) library
+The \fBXcursor\fP(__miscmansuffix__) library
 provides a way to change the pointer shape and size.
 The X11 library uses this library to extend the font- and glyph-cursor
 calls used by applications such as \fI\*n\fP  to substitute external
@@ -1906,12 +1905,17 @@ or the control sequences which change the window and icon labels.
 .TP 8
 .B "keyboardType\fP (class\fB KeyboardType\fP)"
 Enables one (or none) of the various keyboard-type resources:
+.sp
+.RS
+.na
 \fBhpFunctionKeys\fP,
 \fBscoFunctionKeys\fP,
 \fBsunFunctionKeys\fP,
 \fBtcapFunctionKeys\fP,
 \fBoldXtermFKeys\fP and
 \fBsunKeyboard\fP.
+.ad
+.RE
 .IP
 The resource's value should be one of the corresponding strings
 \*(``hp\*('',
@@ -2328,7 +2332,7 @@ If the resource value contains a \*(``%s\*('',
 then \fI\*n\fP inserts the icon title at that point rather
 than prepending the string to the icon title.
 (Only the first \*(``%s\*('' is used).
-.\"
+.
 .SS "VT100 Widget Resources"
 The following resources are specified as part
 of the \fIvt100\fP widget (class \fIVT100\fP).
@@ -2748,6 +2752,10 @@ end of the directory specification for \*(``misc\*(''.
 The bitmap scaling feature is also used by \fI\*n\fP to implement
 VT102 double-width and double-height characters.
 .TP 8
+.B "brokenCopyArea\fP (class\fB BrokenCopyArea\fP)"
+If true, \fI\*n\fP uses an alternative method to compensate
+for the removal of hardware acceleration from recent X servers.
+.TP 8
 .B "brokenLinuxOSC\fP (class\fB BrokenLinuxOSC\fP)"
 If true, \fI\*n\fP applies a workaround to ignore malformed control
 sequences that a Linux script might send.
@@ -2856,7 +2864,7 @@ The default for this resource is \*(``false\*(''.
 .B "charClass\fP (class\fB CharClass\fP)"
 Specifies comma-separated lists of character class bindings of the form
 .NS
-\fIlow\fP[\-\fIhigh]\fP[:\fIvalue\fP].
+\fIlow\fP[\-\fIhigh\fP][:\fIvalue\fP].
 .NE
 .IP
 These are used in determining which
@@ -3585,9 +3593,25 @@ StatusLine
 Resize window to provide a VT320-style status line.
 .RE
 .TP 8
+.B "drawnUnderlines\fP (class\fB DrawnUnderlines\fP)"
+Specifies whether \fI\*n\fP directly underlines text using the font size
+as a guide, deciding how thick to make underlines based on the font size,
+or if it adapts the underline glyph from the font,
+drawing that glyph immediately below the normal position.
+The latter approach is useful with high resolution displays,
+but a few fonts have underlines too low to adjust in this manner.
+.IP
+If the resource is \*(``false\*('', the latter approach is used,
+but drawn underlines can still be forced using the
+.B Line-Drawing Characters
+menu option.
+.IP
+The default is \*(``true\*(''.
+.TP 8
 .B "dynamicColors\fP (class\fB DynamicColors\fP)"
 Specifies whether or not escape sequences to change colors assigned to
 different attributes are recognized.
+The default is \*(``true\*(''.
 .TP 8
 .B "eightBitControl\fP (class\fB EightBitControl\fP)"
 Specifies whether or not control sequences sent by the
@@ -4027,6 +4051,15 @@ use modified form as in \fBformatOtherKeys\fP,
 for function-keys instead of the conventional form.
 The default is \*(``0\*(''.
 .TP 8
+.B "formatKeyboard\fP (class\fB FormatKeyboard\fP)"
+This resource selectively extends
+the \fBmodifyKeyboard\fP resource
+when the \fBkeyboardType\fP resource is neither
+\*(``legacy\*('' nor \*(``vt220\*(''
+for example by \*(``tcap\*(''
+(using function keys defined in the terminal description).
+The default is \*(``0\*(''.
+.TP 8
 .B "formatKeypadKeys\fP (class\fB FormatKeypadKeys\fP)"
 When \fBmodifyKeypadKeys\fP is 4 or greater,
 use modified form as in \fBformatOtherKeys\fP,
@@ -4329,6 +4362,15 @@ replies to various control sequences.
 The default is \*(``1024\*(''.
 The minimum value is \*(``256\*(''.
 .TP 8
+.B "lineWidth\fP (class\fB LineWidth\fP)"
+\fI\*N\fR uses X11 calls to provide VT100-style line drawing characters
+when they are not provided by the current font,
+as well as underlining text to improve readability.
+If the font is very large, the width of these lines should be increased.
+\fI\*N\fR computes a suggested width to account for font size,
+which is overridden if \fBlineWidth\fP is nonzero.
+The default is \*(``0\*(''.
+.TP 8
 .B "locale\fP (class\fB Locale\fP)"
 Specifies how to use \fBluit\fR(1), an encoding converter between UTF-8
 and locale encodings.
@@ -4346,9 +4388,9 @@ locales.
 .I medium
 \fI\*N\fR will follow users'
 LC_CTYPE locale only for UTF-8, east Asian, and Thai locales,
-where the encodings were not supported by conventional 8bit mode
+where the encodings were not supported by conventional 8-bit mode
 with changing fonts.
-For other locales, \fI\*n\fR will use conventional 8bit mode.
+For other locales, \fI\*n\fR will use conventional 8-bit mode.
 .TP
 .I checkfont
 If mini-luit is compiled-in, \fI\*n\fR will check if a Unicode font has
@@ -4359,7 +4401,7 @@ mapping to support those with the Unicode font.
 For other encodings, \fI\*n\fR assumes that UTF-8 encoding is required.
 .TP
 .I false
-\fI\*N\fR will use conventional 8bit mode
+\fI\*N\fR will use conventional 8-bit mode
 or UTF-8 mode according to \fButf8\fR resource or \fB\-u8\fP option.
 .RE
 .IP
@@ -4446,6 +4488,24 @@ The default is \*(``false\*(''.
 Specifies whether or not the bell should be rung when the user types near the
 right margin.
 The default is \*(``false\*(''.
+.TP 8
+.B "marginOptions\fP (class\fB MarginOptions\fP)"
+Specifies features of \fI\*n\fP's support for left/right margins which differ
+from VT420's:
+.RS
+.TP 5
+0
+disable all options (other values are OR'ed)
+.TP 5
+1
+carriage returns to left margin rather than column one.
+.TP 5
+2
+carriage returns to column one when past right margin.
+.TP 5
+4
+left/right margin checks are done independently of top/bottom margins.
+.RE
 .TP 8
 .B "maxGraphicSize\fP (class\fB MaxGraphicSize\fP)"
 If \fI\*n\fR is configured to support ReGIS or SIXEL graphics,
@@ -5957,7 +6017,7 @@ The font is be supplied by a "fontset", whose default value is \*(``*\*(''.
 This matches every font, the X library automatically chooses fonts with
 proper charsets.
 The \fBximFont\fP resource is provided to override this default font setting.
-.\"
+.
 .SS "Tek4014 Widget Resources"
 The following resources are specified
 as part of the \fItek4014\fP widget (class \fITek4014\fP).
@@ -5995,7 +6055,7 @@ The default is \*(``large\*(''.
 .TP 8
 .B "width\fP (class\fB Width\fP)"
 Specifies the width of the Tektronix window in pixels.
-.\"
+.
 .SS "Menu Resources"
 The resources that may be specified for the various menus are described in
 the documentation for the \fIAthena\fP \fBSimpleMenu\fP widget.
@@ -6005,7 +6065,6 @@ are separators with class \fBSmeLine\fR.
 .PP
 As with all X resource-based widgets,
 the labels mentioned are customary defaults for the application.
-.
 .PP
 The \fBMain Options\fP menu (widget name \fImainMenu\fP)
 has the following entries:
@@ -6098,7 +6157,6 @@ This entry invokes the \fBsend\-signal(\fIkill\fB)\fR action.
 .TP 8
 .B "quit\fP (class\fB SmeBSB\fP)"
 This entry invokes the \fBquit()\fP action.
-.
 .PP
 The \fBVT Options\fP menu (widget name \fIvtMenu\fP)
 has the following entries:
@@ -6168,6 +6226,10 @@ It is enabled only if \fI\*n\fP
 was started with the command line option +ai or the \fBactiveIcon\fP
 resource is set to \*(``true\*(''.
 .TP 8
+.B "brokenCopyArea\fP (class\fB SmeBSB\fP)"
+This entry toggles a workaround for removal of hardware acceleration
+from recent X servers.
+.TP 8
 .B "softreset\fP (class\fB SmeBSB\fP)"
 This entry invokes the \fBsoft\-reset()\fP action.
 .TP 8
@@ -6194,7 +6256,6 @@ This entry invokes the \fBset\-sixel\-scrolling(\fItoggle\fB)\fR action.
 .TP 8
 .B "privateColorRegisters\fP (class\fB SmeBSB\fP)"
 This entry invokes the \fBset\-private\-colors(\fItoggle\fB)\fR action.
-.
 .PP
 The \fBVT Fonts\fP menu (widget name \fIfontMenu\fP)
 has the following entries:
@@ -6286,7 +6347,6 @@ This entry invokes the \fBallow\-title\-ops(\fItoggle\fB)\fR action.
 .TP 8
 .B "allow\-window\-ops\fP (class\fB SmeBSB\fP)"
 This entry invokes the \fBallow\-window\-ops(\fItoggle\fB)\fR action.
-.
 .PP
 The \fBTek Options\fP menu (widget name \fItekMenu\fP)
 has the following entries:
@@ -6320,7 +6380,7 @@ This entry invokes the \fBset\-terminal\-type(\fIvt\fB)\fR action.
 .TP 8
 .B "tekhide\fP (class\fB SmeBSB\fP)"
 This entry invokes the \fBset\-visibility(\fItek,toggle\fB)\fR action.
-.\"
+.
 .SS "Scrollbar Resources"
 The following resources are useful when specified for the \fIAthena\fP Scrollbar
 widget:
@@ -6347,13 +6407,10 @@ Specifies the width in pixels of the scrollbar (default: 0).
 The widget checks the \fIwidth\fP resource first,
 using the \fIthickness\fP value if the \fIwidth\fP is zero.
 .
-.
 .SH "POINTER USAGE"
-.
 Once the VT\fIxxx\fP window is created,
 \fI\*n\fP allows you to select text and copy it within the same or other windows
 using the \fIpointer\fP or the keyboard.
-.
 .PP
 A \*(``pointer\*('' could be a mouse, touchpad or similar device.
 X applications generally do not care,
@@ -6394,7 +6451,6 @@ are not affected.
 .PP
 The assignment of the functions described below to keys and buttons may
 be changed through the resource database; see \fBActions\fP below.
-.
 .TP 5
 Pointer button one (usually left)
 is used to save text into the cut buffer:
@@ -6430,26 +6486,25 @@ itself rather than by the application running in the window.
 If the key/button bindings specify that an X selection is to be made,
 \fI\*n\fP will leave the selected text highlighted for as long as it
 is the selection owner.
-.
 .TP 5
 Pointer button two (usually middle)
 \*(``types\*('' (\fIpastes\fP) the text from
 the given selection, if any,
 otherwise from the cut buffer, inserting it as keyboard input:
 .NS
-~Ctrl ~Meta <Btn2Up>:\fB\fBinsert\-selection\fP\fP(\fBSELECT\fP, \fBCUT_BUFFER0\fP)
+~Ctrl ~Meta <Btn2Up>:\fBinsert\-selection\fP(\fBSELECT\fP, \fBCUT_BUFFER0\fP)
 .NE
-.
 .TP 5
 Pointer button three (usually right)
 \fIextends\fP the current selection.
 .NS
-~Ctrl ~Meta <Btn3Down>:\fB\fBstart\-extend\fP\fP()
+~Ctrl ~Meta <Btn3Down>:\fBstart\-extend\fP()
 .NE
 .IP
 (Without loss of generality,
-you can swap \*(``right\*('' and \*(``left\*('' everywhere in the rest of this
-paragraph.)  If pressed while closer to
+you can swap \*(``right\*('' and \*(``left\*(''
+everywhere in the rest of this paragraph.)
+If pressed while closer to
 the right edge of the selection than the left, it extends/contracts the
 right edge of the selection.
 If you contract the selection past
@@ -6461,7 +6516,6 @@ Extension starts in the
 selection unit mode
 that the last selection or extension was performed in; you can multiple-click
 to cycle through them.
-.
 .PP
 By cutting and pasting pieces of text without trailing new lines,
 you can take text from several places in different windows and form a command
@@ -6477,15 +6531,12 @@ The scroll region displays the position and amount of text currently showing
 in the window (highlighted) relative to the amount of text actually saved.
 As more text is saved (up to the maximum), the size of the highlighted area
 decreases.
-.
 .PP
 Clicking button one with the pointer in the scroll region moves the
 adjacent line to the top of the display window.
-.
 .PP
 Clicking button three moves the top line of the display window down to the
 pointer position.
-.
 .PP
 Clicking button two moves the display to a position in the saved text
 that corresponds to the pointer's position in the scrollbar.
@@ -6507,7 +6558,6 @@ set (but this is bit is normally stripped unless the terminal mode is RAW;
 see
 .IR tty (4)
 for details).
-.
 .
 .SH "SELECT/PASTE"
 X clients provide select and paste support by responding to requests conveyed
@@ -6632,6 +6682,7 @@ it should be prepared to respond to a request for the contents of the CLIPBOARD
 in the usual way (retaining the data to be able to return it).
 The request may be generated by the clipboard client described below.
 .RE
+.
 .SS SELECT
 However, many applications use \fBCLIPBOARD\fP in imitation of other windowing
 systems.
@@ -6643,6 +6694,7 @@ the \fBPRIMARY\fP and \fBCLIPBOARD\fP tokens.
 Without using this feature, one can use workarounds such as the
 \fIxclip\fP program to show the contents of the X clipboard within an
 \fI\*n\fP window.
+.
 .SS SECONDARY
 This is used less often than \fBPRIMARY\fP or \fBCLIPBOARD\fP.
 According to the ICCCM, it is used
@@ -6733,7 +6785,6 @@ e.g., suppressing the response with the pointer position,
 though not eliminating changes to the selected text.
 .
 .SH MENUS
-.
 \fI\*N\fP has four menus, named
 .IR mainMenu ,
 .IR vtMenu ,
@@ -6752,7 +6803,6 @@ All of the menu entries correspond to X actions.
 In the list below, the menu label is shown followed by the action's
 name in parenthesis.
 .
-.\" ************************************************************************
 .SS "Main Options"
 The \fI\*n\fP \fImainMenu\fP pops up
 when the \*(``control\*('' key and pointer button one are pressed in a window.
@@ -7003,7 +7053,6 @@ and then send a SIGHUP signal to
 the process group of the process running under \fI\*n\fP (usually the shell).
 .RE
 .
-.\" ************************************************************************
 .SS "VT Options"
 The \fI\*n\fP \fIvtMenu\fP
 sets various modes in the VT\fIxxx\fP emulation, and is popped up when the
@@ -7012,51 +7061,42 @@ are pressed in the VT\fIxxx\fP window.
 .TP
 VT\fIxxx\fP Modes:
 .RS
-.
 .TP
 .B Enable Scrollbar\fP (resource \fBscrollbar\fP)
 Enable (or disable) the scrollbar.
 This corresponds to the \fB\-sb\fP option and the \fBscrollBar\fP resource.
-.
 .TP
 .B Enable Jump Scroll\fP (resource \fBjumpscroll\fP)
 Enable (or disable) jump scrolling.
 This corresponds to the \fB\-j\fP option and the \fBjumpScroll\fP resource.
-.
 .TP
 .B Enable Reverse Video\fP (resource \fBreversevideo\fP)
 Enable (or disable) reverse-video.
 This corresponds to the \fB\-rv\fP option and the \fBreverseVideo\fP resource.
-.
 .TP
 .B Enable Auto Wraparound\fP (resource \fBautowrap\fP)
 Enable (or disable) auto-wraparound.
 This corresponds to the \fB\-aw\fP option and the \fBautoWrap\fP resource.
-.
 .TP
 .B Enable Reverse Wraparound\fP (resource \fBreversewrap\fP)
 Enable (or disable) reverse wraparound.
 This corresponds to the \fB\-rw\fP option and the \fBreverseWrap\fP resource.
-.
 .TP
 .B Enable Auto Linefeed\fP (resource \fBautolinefeed\fP)
 Enable (or disable) auto-linefeed.
 This is the VT102 NEL function,
 which causes the emulator to emit a line feed after each carriage return.
 There is no corresponding command-line option or resource setting.
-.
 .TP
 .B Enable Application Cursor Keys\fP (resource \fBappcursor\fP)
 Enable (or disable) application cursor keys.
 This corresponds to the \fBappcursorDefault\fP resource.
 There is no corresponding command-line option.
-.
 .TP
 .B Enable Application Keypad\fP (resource \fBappkeypad\fP)
 Enable (or disable) application keypad keys.
 This corresponds to the \fBappkeypadDefault\fP resource.
 There is no corresponding command-line option.
-.
 .TP
 .B Scroll to Bottom on Key Press\fP (resource \fBscrollkey\fP)
 Enable (or disable) scrolling to the bottom of the scrolling region
@@ -7064,19 +7104,16 @@ on a keypress.
 This corresponds to the \fB\-sk\fP option and the \fBscrollKey\fP resource.
 .IP
 As a special case, the XON / XOFF keys (control/S and control/Q) are ignored.
-.
 .TP
 .B Scroll to Bottom on Tty Output\fP (resource \fBscrollttyoutput\fP)
 Enable (or disable) scrolling to the bottom of the scrolling region on
 output to the terminal.
 This corresponds to the \fB\-si\fP option and
 the \fBscrollTtyOutput\fP resource.
-.
 .TP
 .B Allow 80/132 Column Switching\fP (resource \fBallow132\fP)
 Enable (or disable) switching between 80 and 132 columns.
 This corresponds to the \fB\-132\fP option and the \fBc132\fP resource.
-.
 .TP
 .B Keep Selection\fP (resource \fBkeepSelection\fP)
 Tell \fI\*n\fP whether to disown the selection when it stops highlighting it,
@@ -7095,7 +7132,6 @@ When that happens, \fI\*n\fP receives notification that this has happened,
 and removes its highlighting.
 .IP
 See \fBSELECT/PASTE\fP for more information.
-.
 .TP
 .B Select to Clipboard\fP (resource \fBselectToClipboard\fP)
 Tell \fI\*n\fP whether to use the \fBPRIMARY\fP or \fBCLIPBOARD\fP
@@ -7114,22 +7150,18 @@ to lose the selection ownership
 for that atom when a selection is copied to the clipboard.
 .IP
 See \fBSELECT/PASTE\fP for more information.
-.
 .TP
 .B Enable Visual Bell\fP (resource \fBvisualbell\fP)
 Enable (or disable) visible bell (i.e., flashing) instead of an audible bell.
 This corresponds to the \fB\-vb\fP option and the \fBvisualBell\fP resource.
-.
 .TP
 .B Enable Bell Urgency\fP (resource \fBbellIsUrgent\fP)
 Enable (or disable) Urgency window manager hint when Control-G is received.
 This corresponds to the \fBbellIsUrgent\fP resource.
-.
 .TP
 .B Enable Pop on Bell\fP (resource \fBpoponbell\fP)
 Enable (or disable) raising of the window when Control-G is received.
 This corresponds to the \fB\-pop\fP option and the \fBpopOnBell\fP resource.
-.
 .TP
 .B Enable Blinking Cursor\fP (resource \fBcursorblink\fP)
 Enable (or disable) the blinking-cursor feature.
@@ -7151,18 +7183,19 @@ the cursor will blink.
 In either case, the checkbox for the menu shows the state of the
 \fBcursorBlink\fP resource,
 which may not correspond to what the cursor is actually doing.
-.
 .TP
 .B Enable Alternate Screen Switching\fP (resource \fBtiteInhibit\fP)
 Enable (or disable) switching between the normal and alternate screens.
 This corresponds to the \fBtiteInhibit\fP resource.
 There is no corresponding command-line option.
-.
 .TP
 .B Enable Active Icon\fP (resource \fBactiveicon\fP)
 Enable (or disable) the active-icon feature.
 This corresponds to the \fB\-ai\fP option and the \fBactiveIcon\fP resource.
-.
+.TP
+.B Enable XCopyArea Icon\fP (resource \fBbrokenCopyArea\fP)
+Enable (or disable) a workaround for removal of hardware acceleration
+from recent X servers.
 .TP
 .B Sixel Scrolling\fP (resource \fBsixelScrolling\fP)
 This corresponds to the \fBsixelScrolling\fP resource.
@@ -7189,7 +7222,6 @@ This corresponds to the \fIset\fP state of DECSDM.
 .RE
 .IP
 There is no corresponding command-line option.
-.
 .TP
 .B Private Color Registers\fP (resource \fBprivateColorRegisters\fP)
 If \fI\*n\fR is configured to support ReGIS graphics,
@@ -7207,7 +7239,6 @@ useful mode on modern TrueColor hardware.
 This corresponds to the \fBprivateColorRegisters\fP resource.
 There is no corresponding command-line option.
 .RE
-.
 .TP
 VT\fIxxx\fP Commands:
 .RS
@@ -7253,17 +7284,20 @@ Reset key-format and key-modifier modes to the values set by resources,
 i.e.,
 .sp
 .RS 8
+.na
 .BR formatCursorKeys ,
 .BR formatFunctionKeys ,
 .BR formatKeypadKeys ,
 .BR formatModifierKeys ,
 .BR formatOtherKeys ", and"
 .BR formatSpecialKeys .
+.ad
 .RE
 .IP
 as well as
 .sp
 .RS 8
+.na
 .BR modifyCursorKeys ,
 .BR modifyFunctionKeys ,
 .BR modifyKeyboard ,
@@ -7271,6 +7305,7 @@ as well as
 .BR modifyModifierKeys ,
 .BR modifyOtherKeys ", and"
 .BR modifySpecialKeys .
+.ad
 .RE
 .bP
 Reset origin mode (DECOM).
@@ -7285,7 +7320,6 @@ Set autowrap and reverse wrapping according to the resource values
 .bP
 Reset checksum extension to the \fBchecksumExtension\fP resource.
 .RE
-.
 .TP
 .B Do Full Reset\fP (resource \fBhardreset\fP)
 A full reset does this in addition to a soft reset:
@@ -7343,7 +7377,6 @@ and then save that position.
 .bP
 Hide the status-line, setting its display-type to \*(``none\*(''.
 .RE
-.
 .TP
 .B Reset and Clear Saved Lines\fP (resource \fBclearsavedlines\fP)
 Perform a full reset,
@@ -7353,18 +7386,15 @@ This corresponds to the VT102 RIS control sequence,
 with a few obvious differences.
 For example, your session is not disconnected as a real VT102 would do.
 .RE
-.
 .TP
 Commands for setting the current screen:
 .RS
-.
 .TP
 .B Show Tek Window\fP (resource \fBtekshow\fP)
 When enabled,
 pops the Tektronix 4014 window up (makes it visible).
 When disabled,
 hides the Tektronix 4014 window.
-.
 .TP
 .B Switch to Tek Mode\fP (resource \fBtekmode\fP)
 When enabled,
@@ -7373,7 +7403,6 @@ and switches the input stream to that window.
 When disabled,
 hides the Tektronix 4014 window and
 switches input back to the VT\fIxxx\fP window.
-.
 .TP
 .B Hide VT Window\fP (resource \fBvthide\fP)
 When enabled,
@@ -7384,7 +7413,6 @@ and switches the input stream to that window.
 When disabled,
 shows the VT\fIxxx\fP window,
 and switches the input stream to that window.
-.
 .TP
 .B Show Alternate Screen\fP (resource \fBaltscreen\fP)
 When enabled,
@@ -7589,9 +7617,7 @@ Windows:
 .B Hide Tek Window\fP (resource \fBtekhide\fP)
 .RE
 .
-.
 .SH SECURITY
-.
 X environments differ in their security consciousness.
 .bP
 Most servers,
@@ -7614,12 +7640,10 @@ This is true even with the \*(``magic cookie\*('' authorization scheme.
 While the \fBallowSendEvents\fP provides some protection against
 rogue applications tampering with your programs,
 guarding against a snooper is harder.
-.
 .bP
 The X input extension for instance allows an application to bypass
 all of the other (limited) authorization and security features,
 including the GrabKeyboard protocol.
-.
 .bP
 The possibility of an application spying on your keystrokes
 is of particular concern when you want to type in a password
@@ -7629,7 +7653,6 @@ authorization mechanism than is provided by X.
 .PP
 Subject to all of these caveats,
 a simple mechanism exists for protecting keyboard input in \fI\*n\fP.
-.
 .PP
 The \fI\*n\fP menu (see \fBMENUS\fP above) contains a \fBSecure Keyboard\fP
 entry which, when enabled,
@@ -7644,7 +7667,6 @@ This ensures that you know which window is accepting your keystrokes.
 .bP
 It cannot ensure that there are no processes which have access to your
 X display that might be observing the keystrokes as well.
-.
 .PP
 Only one X client at a time can grab the keyboard,
 so when you attempt to enable \fBSecure Keyboard\fP it may fail.
@@ -7663,17 +7685,15 @@ correctly (in the new colors), to minimize the probability of
 spoofing.
 You can also bring up the menu again and make sure that a check
 mark appears next to the entry.
-.
 .PP
 \fBSecure Keyboard\fP mode will be disabled automatically if your \fI\*n\fP
 window becomes iconified (or otherwise unmapped), or if you start up
 a reparenting window manager (that places a title bar or other decoration
 around the window) while in \fBSecure Keyboard\fP mode.
-(This is a
-feature of the X protocol not easily overcome.)  When this happens,
-the foreground and background colors will be switched back and the bell
-will sound in warning.
-.
+(This is a feature of the X protocol not easily overcome.)
+When this happens,
+the foreground and background colors will be switched back
+and the bell will sound in warning.
 .
 .SH "CHARACTER CLASSES"
 Clicking the left pointer button twice in rapid succession
@@ -7683,7 +7703,6 @@ Since different people have different preferences for what should
 be selected (for example, should filenames be selected as a whole or only
 the separate subnames), the default mapping can be overridden through the use
 of the \fBcharClass\fP (class \fICharClass\fP) resource.
-.
 .PP
 This resource is a
 series of comma-separated
@@ -7699,7 +7718,6 @@ For example, the default table uses the
 character number of the first character occurring in the set.
 When not in
 UTF-8 mode, only the first 256 entries of this table will be used.
-.
 .PP
 The default table starts as follows \-
 .NS
@@ -7777,15 +7795,14 @@ should be treated the same way as characters and numbers.
 This is useful
 for cutting and pasting electronic mailing addresses and filenames.
 .
-.
 .SH KEY BINDINGS
-.
 It is possible to rebind keys (or sequences of keys) to arbitrary strings
 for input, by changing the \fBtranslations\fP resources
 for the vt100 or tek4014 widgets.
 Changing the \fBtranslations\fP resource
 for events other than key and button events is not expected,
 and will cause unpredictable behavior.
+.
 .SS Actions
 The following
 actions are provided for use within the \fIvt100\fP or \fItek4014\fP
@@ -8585,7 +8602,6 @@ current line.
 .TP 8
 .B "visual\-bell()"
 This action flashes the window quickly.
-.
 .PP
 The Tektronix window also has the following action:
 .TP 8
@@ -8666,6 +8682,7 @@ These are for the \fItek4014\fP widget:
            Shift ~Meta<Btn3Down>: \fBgin\-press\fP(R) \\n\\\&
                  ~Meta<Btn3Down>: \fBgin\-press\fP(r)
 .NE
+.
 .SS "Custom Key Bindings"
 You can modify the \fBtranslations\fP resource by overriding parts
 of it, or merging your resources with it.
@@ -8759,6 +8776,7 @@ keys for entering commonly-typed words:
         <Key>F20:       \fBstring\fP("print ") \\n\\\&
                         \fBinsert\-selection\fP(\fBPRIMARY\fP, \fBCUT_BUFFER0\fP)
 .NE
+.
 .SS "Default Scrollbar Bindings"
 Key bindings are normally associated with the \fIvt100\fP or \fItek4014\fP
 widgets which act as terminal emulators.
@@ -8820,6 +8838,7 @@ That can be set up by altering the translations resource, e.g.,
    <Btn1Motion>:   MoveThumb() NotifyThumb() \\n\\\&
    <BtnUp>:        NotifyScroll(Proportional) EndScroll()
 .NE
+.
 .SH "CONTROL SEQUENCES AND KEYBOARD"
 Applications can send sequences of characters to the terminal to change its
 behavior.
@@ -8870,6 +8889,7 @@ Most of these operations are standardized, from either the DEC or Tektronix
 terminals, or from more widely used standards such as ISO-6429.
 .PP
 A few examples of usage are given in this section.
+.
 .SS "Window and Icon Titles"
 Some scripts use \fBecho\fP with options \fB\-e\fP and \fB\-n\fP to tell
 the shell to interpret the string \*(``\\e\*('' as
@@ -8969,7 +8989,6 @@ bindkey \-M viins "${terminfo[kcuu1]/O/[}" \\\&
 vi\-up\-line\-or\-history
 .NE
 .
-.
 .SS "Changing Colors"
 A few shell programs provide the ability for users to add color and other
 video attributes to the shell prompt strings.
@@ -9007,7 +9026,6 @@ Hard-coded escape sequences are supported by each shell,
 but are not recommended because those rely upon particular configurations
 and cannot be easily moved between different user environments.
 .
-.
 .SH ENVIRONMENT
 \fI\*N\fP sets several environment variables.
 It also removes certain environment variables which are known to interfere
@@ -9017,12 +9035,14 @@ For instance, it removes
 \fBLINES\fP, and
 \fBTERMCAP\fP
 in configurations where those are unnecessary.
+.
 .SS "System Independent"
 Some variables are used on every system:
 .TP 5
 .B DISPLAY
 is the display name,
-pointing to the X server (see \fIDISPLAY NAMES\fP in X(__miscmansuffix__)).
+pointing to the X server
+(see \fIDISPLAY NAMES\fP in \fBX\fP(__miscmansuffix__)).
 .TP 5
 .B TERM
 .br
@@ -9060,7 +9080,6 @@ The patch number is also part of the response to a Secondary Device Attributes
 (DA) control sequence (see \fIXterm Control Sequences\fP).
 .
 .SS "System Dependent"
-.
 Depending on your system configuration, \fI\*n\fP may also set the
 following:
 .TP 5
@@ -9121,11 +9140,10 @@ may be defined to a nonstandard location using the configure script.
 .TP 5
 .B XCURSOR_THEME
 See \fBcursorTheme\fP resource.
-.\"
 .
 .SH "WINDOW PROPERTIES"
-.
 In the output from \fBxprop\fP(1), there are several properties.
+.
 .SS "Properties set by X\ Toolkit"
 .TP 5
 .B WM_CLASS
@@ -9169,6 +9187,7 @@ WM_LOCALE_NAME(STRING) = "en_US.UTF\-8"
 This holds the window title, normally at the top of \fI\*n\fP's window.
 It is set via the \fBtitle\fP resource.
 Applications can change this using control sequences.
+.
 .SS "Properties set by Xterm"
 \fIX\ Toolkit\fP does not manage EWMH properties.
 \*N does this directly.
@@ -9181,6 +9200,7 @@ stores the title string.
 .TP 5
 .B _NET_WM_PID
 stores the process identifier for \fI\*n\fP's display.
+.
 .SS "Properties used by Xterm"
 .TP 5
 .B _NET_SUPPORTED
@@ -9206,7 +9226,6 @@ and if so, what type of maximizing:
 .TP 5
 .B _NET_WM_STATE_MAXIMIZED_VERT
 .RE
-.
 .
 .SH FILES
 The actual pathnames given may differ on your system.
@@ -9244,7 +9263,6 @@ If you do not do this,
 .TP 5
 .I __pixmapsdir__
 the directory in which \fI\*n\fP's pixmap icon files are installed.
-.
 .
 .SH "ERROR MESSAGES"
 Most of the fatal error messages from \fI\*n\fP use the following format:
@@ -9455,9 +9473,7 @@ ERROR_SAVE_PTR
 .br
 ScrnPointers: malloc/realloc() failed
 .
-.
 .SH BUGS
-.
 Large pastes do not work on some systems.
 This is not a bug in
 \fI\*n\fP; it is a bug in the pseudo terminal driver of those
@@ -9465,14 +9481,11 @@ systems.
 \fI\*N\fP feeds large pastes to the pty only as fast as the pty
 will accept data, but some pty drivers do not return enough information
 to know if the write has succeeded.
-.
 .PP
 When connected to an input method, it is possible for \fI\*n\fP to hang
 if the XIM server is suspended or killed.
-.
 .PP
 Many of the options are not resettable after \fI\*n\fP starts.
-.
 .PP
 This program still needs to be rewritten.
 It should be split into very
@@ -9480,9 +9493,8 @@ modular sections, with the various emulators being completely separate
 widgets that do not know about each other.
 Ideally, you'd like to be able to
 pick and choose emulator widgets and stick them into a single control widget.
-.
 .PP
-There needs to be a dialog box to allow entry of the Tek COPY file name.
+There should be a dialog box to allow entry of the Tek COPY file name.
 .
 .SH AUTHORS
 Far too many people.
@@ -9506,16 +9518,15 @@ Stephen P.\& Wall,
 David Wexelblat, and
 Thomas Dickey (invisible\-island.net).
 .
-.
 .SH "SEE ALSO"
 .na
-resize(__mansuffix__),
-luit(__mansuffix__),
-u\*n(__mansuffix__),
-X(__miscmansuffix__),
-Xcursor(__miscmansuffix__),
-pty(4),
-tty(4)
+\fBresize\fP(__mansuffix__),
+\fBluit\fP(__mansuffix__),
+\fBu\*n\fP(__mansuffix__),
+\fBX\fP(__miscmansuffix__),
+\fBXcursor\fP(__miscmansuffix__),
+\fBpty\fP(4),
+\fBtty\fP(4)
 .ad
 .PP
 \fIXterm Control Sequences\fP

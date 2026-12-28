@@ -1,4 +1,4 @@
-/* $XTermId: cursor.c,v 1.101 2026/04/07 23:08:05 tom Exp $ */
+/* $XTermId: cursor.c,v 1.106 2026/11/01 22:25:09 tom Exp $ */
 
 /*
  * Copyright 2002-2025,2026 by Thomas E. Dickey
@@ -345,8 +345,14 @@ void
 CarriageReturn(XtermWidget xw)
 {
     TScreen *screen = TScreenOf(xw);
-    int left = ScrnLeftMargin(xw);
     int col;
+    int left = ScrnLeftMargin(xw);
+
+#if OPT_DEC_RECTOPS
+    int top = ScrnTopMargin(xw);
+    int right = ScrnRightMargin(xw);
+    int bottom = ScrnBottomMargin(xw);
+#endif
 
 #if OPT_RESIZE_ADJUST
     screen->saved_cur_col = -1;
@@ -354,9 +360,22 @@ CarriageReturn(XtermWidget xw)
 
     if (xw->flags & ORIGIN) {
 	col = left;
-    } else if (screen->cur_col >= left) {
-	col = left;
-    } else {
+    }
+#if OPT_DEC_RECTOPS
+    else if (((screen->margin_opts & 1)
+	      ? screen->cur_col >= left
+	      : 0)
+	     && ((screen->margin_opts & 4)
+		 ? 1
+		 : (screen->cur_row >= top
+		    && screen->cur_row <= bottom))) {
+	col = (((screen->margin_opts & 2)
+		&& (screen->cur_col > right))
+	       ? 0
+	       : left);
+    }
+#endif
+    else {
 	/*
 	 * If origin-mode is not active, it is possible to use cursor
 	 * addressing outside the margins.  In that case we will go to the

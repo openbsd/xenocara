@@ -1,7 +1,7 @@
-/* $XTermId: fontutils.h,v 1.152 2025/10/19 18:39:15 tom Exp $ */
+/* $XTermId: fontutils.h,v 1.153 2026/11/12 01:48:06 tom Exp $ */
 
 /*
- * Copyright 1998-2024,2025 by Thomas E. Dickey
+ * Copyright 1998-2025,2026 by Thomas E. Dickey
  *
  *                         All Rights Reserved
  *
@@ -98,12 +98,6 @@ extern char *xtermSpecialFont (XTermDraw * /* params */);
 	 && (font)->fs->per_char != NULL \
 	 && !(font)->fs->all_chars_exist)
 
-#if OPT_BOX_CHARS
-
-#define ForceBoxChars(screen,ch) \
-	(xtermIsDecGraphic(ch) \
-	 && (screen)->force_box_chars)
-
 	 /*
 	  * Keep track of (some) characters to make the check for missing
 	  * characters faster.  If the character is known to be missing,
@@ -118,6 +112,12 @@ extern char *xtermSpecialFont (XTermDraw * /* params */);
 	 ((font)->known_missing[(Char)(ch)] > 0)
 #endif
 
+#if OPT_BOX_CHARS
+
+#define ForceBoxChars(screen,ch) \
+	(xtermIsDecGraphic(ch) \
+	 && (screen)->force_box_chars)
+
 #define IsXtermMissingChar(screen, ch, font) \
 	 (CheckedKnownMissing(font, ch) \
 	  ? ( (font)->known_missing[(Char)(ch)] > 1) \
@@ -126,7 +126,12 @@ extern char *xtermSpecialFont (XTermDraw * /* params */);
 	       && xtermMissingChar(ch, font) ) \
 	     || ForceBoxChars(screen, ch) ) )
 #else
-#define IsXtermMissingChar(screen, ch, font) False
+#define IsXtermMissingChar(screen, ch, font) \
+	 (CheckedKnownMissing(font, ch) \
+	  ? ( (font)->known_missing[(Char)(ch)] > 1) \
+	  : ( ( ( FontIsIncomplete(font) \
+	         || ( (ch) < MaxUChar && !IsLatin1(screen, ch) ) ) \
+	       && xtermMissingChar(ch, font) ) ) )
 #endif
 
 extern void xtermDrawBoxChar (XTermDraw * /* params */, unsigned /* ch */, GC /* gc */, int /* x */, int /* y */, int /* cols */, Bool /* xftords */);

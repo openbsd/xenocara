@@ -1,10 +1,10 @@
-# $XTermId: VTparse.def,v 1.76 2025/03/16 22:59:10 tom Exp $
+# $XTermId: VTparse.def,v 1.79 2026/11/01 20:25:14 tom Exp $
 #
 # vile:confmode rs=lf
 # -----------------------------------------------------------------------------
 # this file is part of xterm
 #
-# Copyright 1996-2024,2025 by Thomas E. Dickey
+# Copyright 1996-2025,2026 by Thomas E. Dickey
 # 
 #                         All Rights Reserved
 # 
@@ -234,3 +234,5 @@ CASE_SUB
 CASE_CAN
 CASE_SET_FMT_KEYS		# XTFMTKEYS
 CASE_XTERM_REPORT_FMT_KEYS	# XTQFMTKEYS
+CASE_XTERM_MARGINS		# XTMARGINS
+CASE_XTERM_REPORT_MARGINS	# XTMARGINS

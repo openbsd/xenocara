@@ -1,7 +1,7 @@
-/* $XTermId: main.h,v 1.91 2025/11/16 22:09:02 tom Exp $ */
+/* $XTermId: main.h,v 1.94 2026/10/30 08:22:08 tom Exp $ */
 
 /*
- * Copyright 2000-2023,2025 by Thomas E. Dickey
+ * Copyright 2000-2025,2026 by Thomas E. Dickey
  *
  *                         All Rights Reserved
  *
@@ -222,6 +222,10 @@
 #define DEF_COLOR12		"rgb:5c/5c/ff"	/* see XTerm-col.ad */
 #endif
 
+#ifndef DEF_COPY_AREA
+#define DEF_COPY_AREA		False
+#endif
+
 #ifndef DEF_INITIAL_ERASE
 #define DEF_INITIAL_ERASE	False
 #endif
@@ -248,6 +252,10 @@
 
 #ifndef DEF_LIMIT_RESPONSE
 #define DEF_LIMIT_RESPONSE	1024
+#endif
+
+#ifndef DEF_MARGIN_OPTS
+#define DEF_MARGIN_OPTS		7
 #endif
 
 #ifndef DEF_SAVE_LINES

@@ -1,10 +1,14 @@
 The NEWS file was generated from xterm.log.html, which serves as the changelog
 for xterm.
 --------------------------------------------------------------------------------
-                            Patch #410 - 2026/05/01
+                            Patch #415 - 2026/12/22
 
-     * amend  one  of  the  fixes  for Debian #738794 in patch #407, which
-       caused combining characters to be outlined (report by "Martin").
-     * clarify  in  ctlseqs.ms  which modes listed for DECSET are readonly
-       (prompted by discussion with Thomas Wolff).
+     * modify  logic  for  SGR  38 and 48 to skip the remaining parameters
+       when the colorMode resource is disabled (report by "raf").
+     * correct  an off-by-one size in xtermIsPrintable to work with parser
+       improvements in patch #413 (report/patch by Роман Романов).
+     * fix  a  special case in IL (insert-line) where bookkeeping for jump
+       scrolling could cause an extra blank line to be painted after patch
+       #411,  though  a  redraw  would  paint properly (report/testcase by
+       David Leadbeater).
 

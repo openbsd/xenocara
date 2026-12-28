@@ -30,7 +30,7 @@
  * sale, use or other dealings in this Software without prior written        *
  * authorization.                                                            *
  *****************************************************************************
-  $XTermId: xterm.log.html,v 1.2778 2026/05/01 23:27:57 tom Exp $
+  $XTermId: xterm.log.html,v 1.2825 2026/12/22 09:05:12 tom Exp $
   -->
 <!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01//EN">
 <html>
@@ -70,6 +70,16 @@
   CHANGELOG</a>).</p>
 
   <ul>
+    <li><a href="#xterm_415">Patch #415 - 2026/12/22</a></li>
+
+    <li><a href="#xterm_414">Patch #414 - 2026/12/06</a></li>
+
+    <li><a href="#xterm_413">Patch #413 - 2026/12/01</a></li>
+
+    <li><a href="#xterm_412">Patch #412 - 2026/10/11</a></li>
+
+    <li><a href="#xterm_411">Patch #411 - 2026/08/24</a></li>
+
     <li><a href="#xterm_410">Patch #410 - 2026/05/01</a></li>
 
     <li><a href="#xterm_409">Patch #409 - 2026/04/13</a></li>
@@ -1098,6 +1108,151 @@
     <li><a href="#xterm_01">Patch #1 - 1996/1/6</a></li>
   </ul>
 
+  <h1><a name="xterm_415" id="xterm_415">Patch #415 -
+  2026/12/22</a></h1>
+
+  <ul>
+    <li>modify logic for SGR 38 and 48 to skip the remaining
+    parameters when the <tt>colorMode</tt> resource is disabled
+    (report by "raf").</li>
+
+    <li>correct an off-by-one size in xtermIsPrintable to work with
+    parser improvements in <a href="#xterm_413">patch #413</a>
+    (report/patch by &#1056;&#1086;&#1084;&#1072;&#1085;
+    &#1056;&#1086;&#1084;&#1072;&#1085;&#1086;&#1074;).</li>
+
+    <li>fix a special case in <tt>IL</tt> (insert-line) where
+    bookkeeping for jump scrolling could cause an extra blank line
+    to be painted after <a href="#xterm_411">patch #411</a>, though
+    a redraw would paint properly (report/testcase by David
+    Leadbeater).</li>
+  </ul>
+
+  <h1><a name="xterm_414" id="xterm_414">Patch #414 -
+  2026/12/06</a></h1>
+
+  <ul>
+    <li>add resource <tt>drawnUnderlines</tt> to make the
+    font-based underlining in <a href="#xterm_413">patch #413</a>
+    optional (report by Christian Weisgerber).</li>
+  </ul>
+
+  <h1><a name="xterm_413" id="xterm_413">Patch #413 -
+  2026/12/01</a></h1>
+
+  <ul>
+    <li>improve compliance with ECMA-48 section 9, in particular
+    supplementing the parser table improvements from <a href=
+    "#xterm_171">patch #171</a> with changes to program logic,
+    e.g., in parsing OSC strings.</li>
+
+    <li>improve reports for format/modify keys by omitting the
+    default value, i.e., the initial value set by resources.</li>
+
+    <li>correct final-character for XTQFMTKEYS response in
+    DECRQSS.</li>
+
+    <li>add <a href=
+    "https://invisible-island.net/xterm/manpage/xterm.html#VT100-Widget-Resources:formatKeyboard">
+    <tt>formatKeyboard</tt></a> resource which was omitted in
+    <a href="#xterm_398">patch #398</a>.</li>
+
+    <li>correct documented prefix for XTQFMTKEYS (report/analysis
+    by Torrekie Gen).</li>
+
+    <li>fix off-by-one in DECSLPP response for DECRQSS (report by
+    Brian Pence)</li>
+
+    <li>improve underlining by treating it as a special case of
+    line-drawing. If the line-drawing option is not selected, use
+    the font's underscore character, offset for readability. Add
+    resource <a href=
+    "https://invisible-island.net/xterm/manpage/xterm.html#VT100-Widget-Resources:lineWidth">
+    <tt>lineWidth</tt></a> to override the fontsize-based
+    computation of the line-drawing character width (Debian
+    #1151946).</li>
+
+    <li>fix a regression in <a href="#xterm_411">patch #411</a> in
+    which selecting text interfered with repainting the screen
+    after deleting a line (report/testcase by Jan Engelhardt).</li>
+
+    <li>add resource <a href=
+    "https://invisible-island.net/xterm/manpage/xterm.html#VT100-Widget-Resources:marginOptions">
+    <tt>marginOptions</tt></a> and control sequence to allow
+    applications to enable/disable differences in xterm's
+    carriage-return behavior with left/right margins to more
+    closely match DEC 070.</li>
+  </ul>
+
+  <h1><a name="xterm_412" id="xterm_412">Patch #412 -
+  2026/10/11</a></h1>
+
+  <ul>
+    <li>improve fix for regex-selection of a wrapped line (adapted
+    from patch by Albert Fl&uuml;gel, Redhat #2479962).</li>
+
+    <li>fix some cppcheck warnings.</li>
+
+    <li>improve a special case where an exposure event happens to
+    cause a hidden character to be drawn at the beginning of a
+    string.</li>
+
+    <li>correct limits for a partial screen clear operation (Debian
+    #1149533).</li>
+
+    <li>amend response for <tt>DECRQM 1046</tt> to return
+    &ldquo;set&rdquo; when <tt>titeInhibit</tt> is set rather than
+    the reverse (report by Vladislav Korikhin).</li>
+
+    <li>update tables in <code>wcwidth.c</code> based on Unicode
+    18.0.0</li>
+
+    <li>update config.guess, config.sub</li>
+  </ul>
+
+  <h1><a name="xterm_411" id="xterm_411">Patch #411 -
+  2026/08/24</a></h1>
+
+  <ul>
+    <li>add a case for <tt>DECSWT</tt> in VT520 mode (prompted by
+    discussion with James Holderness).</li>
+
+    <li>correct an index computation in VS15/VS16 logic for
+    <tt>-emoji_width</tt> option (report by Arpit Jain).</li>
+
+    <li>add <tt>ich1</tt> to <tt>terminfo</tt> where
+    appropriate.</li>
+
+    <li>drop &ldquo;<tt>GTK_*</tt>&rdquo; from environment
+    filtering (report by Stefan Klinger).</li>
+
+    <li>fix a couple of places in <tt>terminfo</tt> which used
+    <tt>BEL</tt> rather than <tt>ST</tt>.</li>
+
+    <li>add <tt>DECSCUSR 7</tt> for the &ldquo;power-up&rdquo;
+    configuration, which can be different from the documented VT520
+    behavior (prompted by discussion with
+    &ldquo;heurist&rdquo;).</li>
+
+    <li>correct a limit-check added in <a href="#xterm_399">patch
+    #399</a>, which resulted in regex-based selections to be
+    limited to the first row of a wrapped line (Redhat
+    #2479962).</li>
+
+    <li>add resource <tt>brokenCopyArea</tt>, using that to control
+    whether <tt>XCopyArea</tt> is used for indexing and scrolling,
+    as well as inserting or deleting characters and lines.</li>
+
+    <li>amend check for validity of C1 controls to check both
+    whether wide-characters have been initialized, as well as
+    whether the current encoding is UTF-8 (Debian #687699).</li>
+
+    <li>call <tt>Cleanup</tt> directly when processing
+    <tt>SIGHUP</tt>, because the process running in xterm may
+    ignore a <tt>killpg</tt> sent to the top-level screen's process
+    (Debian #243598).</li>
+  </ul>
+
   <h1><a name="xterm_410" id="xterm_410">Patch #410 -
   2026/05/01</a></h1>
 
@@ -1614,7 +1769,7 @@
     <li>improve logic which ignores APC, PM and SOS controls to
     also not accumulate their data temporarily in a buffer.</li>
 
-    <li>exclude <tt>TERM_INGRESS</tt> from cleanup of environment
+    <li>exclude <tt>TERM_INGRES</tt> from cleanup of environment
     variables (patch by Iain Riley).</li>
 
     <li>fix some documentation typos (report by Thomas Wolff).</li>
@@ -8891,8 +9046,9 @@ Go-Mono-Italic.ttf: "Go Mono" "Italic"
 
     <li>add resource <code>formatOtherKeys</code> to provide an
     alternate escape sequence format for the
-    <code>modifyOtherKeys</code> resource (request by Paul LeoNerd
-    Evans).</li>
+    <code>modifyOtherKeys</code> resource (<a href=
+    "https://invisible-island.net/xterm/modified-keys.html#back_alt">request</a>
+    by Paul LeoNerd Evans).</li>
 
     <li>adjust saved-cursor position if the window is resized while
     displaying the alternate screen (Novell #196880, Debian
@@ -9887,7 +10043,9 @@ Go-Mono-Italic.ttf: "Go Mono" "Italic"
     <li>add <code>modifyOtherKeys</code> resource, analogous to the
     <code>modifyCursorKeys</code> resource. This applies to keys
     that normally would transmit nothing when a given modifier is
-    applied (request by Dan Nicolaescu).</li>
+    applied (<a href=
+    "https://invisible-island.net/xterm/modified-keys.html#back_1st">request</a>
+    by Dan Nicolaescu).</li>
 
     <li>add <code>default</code> to the acceptable values for the
     <code>keyboardType</code> resource, allowing the

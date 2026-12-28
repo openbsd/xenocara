@@ -1,4 +1,4 @@
-/* $XTermId: charproc.c,v 1.2117 2026/04/07 23:32:28 tom Exp $ */
+/* $XTermId: charproc.c,v 1.2158 2026/12/21 23:30:45 tom Exp $ */
 
 /*
  * Copyright 1999-2025,2026 by Thomas E. Dickey
@@ -427,6 +427,7 @@ static XtResource xterm_resources[] =
     Bres(XtNbellIsUrgent, XtCBellIsUrgent, screen.bellIsUrgent, False),
     Bres(XtNbellOnReset, XtCBellOnReset, screen.bellOnReset, True),
     Bres(XtNboldMode, XtCBoldMode, screen.bold_mode, True),
+    Bres(XtNbrokenCopyArea, XtCBrokenCopyArea, screen.brokenCopyArea, DEF_COPY_AREA),
     Bres(XtNbrokenSelections, XtCBrokenSelections, screen.brokenSelections, False),
     Bres(XtNc132, XtCC132, screen.c132, False),
     Sres(XtNcdXtraScroll, XtCCdXtraScroll, misc.cdXtraScroll_s, DEF_CD_XTRA_SCROLL),
@@ -579,8 +580,10 @@ static XtResource xterm_resources[] =
 
 #if OPT_BOX_CHARS
     Bres(XtNforceBoxChars, XtCForceBoxChars, screen.force_box_chars, False),
+    Bres(XtNdrawnUnderlines, XtCDrawnUnderlines, screen.drawn_underlines, True),
     Bres(XtNforcePackedFont, XtCForcePackedFont, screen.force_packed, True),
     Bres(XtNassumeAllChars, XtCAssumeAllChars, screen.assume_all_chars, True),
+    Ires(XtNlineWidth, XtCLineWidth, screen.line_width, 0),
 #endif
 #if OPT_BOX_CHARS || OPT_WIDE_CHARS
     Bres(XtNshowMissingGlyphs, XtCShowMissingGlyphs, screen.force_all_chars, True),
@@ -611,6 +614,7 @@ static XtResource xterm_resources[] =
 
 #if OPT_DEC_RECTOPS
     Ires(XtNchecksumExtension, XtCChecksumExtension, screen.checksum_ext0, csDEC),
+    Ires(XtNmarginOptions, XtCMarginOptions, screen.margin_opts, DEF_MARGIN_OPTS),
 #endif
 
 #if OPT_HIGHLIGHT_COLOR
@@ -703,6 +707,8 @@ static XtResource xterm_resources[] =
 	 keyboard.format_1st.cursor_keys, 0),
     Ires(XtNformatFunctionKeys, XtCFormatFunctionKeys,
 	 keyboard.format_1st.function_keys, 0),
+    Ires(XtNformatKeyboard, XtCFormatKeyboard,
+	 keyboard.format_1st.allow_keys, 0),
     Ires(XtNformatKeypadKeys, XtCFormatKeypadKeys,
 	 keyboard.format_1st.keypad_keys, 0),
     Ires(XtNformatModifierKeys, XtCFormatModifierKeys,
@@ -1049,6 +1055,7 @@ SGR_Foreground(XtermWidget xw, int color)
     fg = getXtermFG(xw, xw->flags, color);
     xw->cur_foreground = color;
 
+    (void) screen;
     setCgsFore(xw, WhichVWin(screen), gcNorm, fg);
     setCgsBack(xw, WhichVWin(screen), gcNormReverse, fg);
 
@@ -1074,7 +1081,7 @@ SGR_Foreground(XtermWidget xw, int color)
 void
 SGR_Background(XtermWidget xw, int color)
 {
-    TScreen *screen = TScreenOf(xw);
+    const TScreen *screen = TScreenOf(xw);
     Pixel bg;
 
     /*
@@ -1083,8 +1090,7 @@ SGR_Background(XtermWidget xw, int color)
      * if we're changing the background color now, then the new value
      * should not apply to the pending blank lines.
      */
-    if (screen->scroll_amt && (color != xw->cur_background))
-	FlushScroll(xw);
+    ScrollJump(xw, screen->scroll_amt && (color != xw->cur_background));
 
     if (color >= 0) {
 	UIntSet(xw->flags, BG_COLOR);
@@ -1764,6 +1770,23 @@ struct ParseState {
 
 static struct ParseState myState;
 
+/*
+ * According to ECMA-48 section 9, codes 32-126 and 160-254 are equivalent for
+ * 8-bit controls versus 7-bit controls.  To distinguish the characters in
+ * control versus non-controls (where we may use ISO-8859-1 or UTF-8), we need
+ * to know whether we are in the middle of parsing the control.  The ground
+ * state is where non-controls live.
+ */
+Bool
+IsGroundState(void)
+{
+    Bool result = False;
+    if (myState.groundtable == myState.parsestate) {
+	result = True;
+    }
+    return result;
+}
+
 static void
 init_groundtable(TScreen *screen, struct ParseState *sp)
 {
@@ -2251,7 +2274,7 @@ use_default_value(int which, int default_value)
 static void
 begin_sixel(XtermWidget xw, struct ParseState *sp)
 {
-    TScreen *screen = TScreenOf(xw);
+    const TScreen *screen = TScreenOf(xw);
 
     sp->string_args = sa_LAST;
     if (optSixelGraphics(screen)) {
@@ -2376,47 +2399,50 @@ deferparsing(unsigned c, struct ParseState *sp)
 static void
 set_mod_fkeys(XtermWidget xw, int which, int what, Bool enabled, int ignore)
 {
-#define SET_MOD_FKEYS(field) \
-    do { \
-    xw->keyboard.modify_now.field = ((what == DEFAULT) && enabled) \
-				     ? xw->keyboard.modify_1st.field \
-				     : what; \
-    xw->keyboard.ignore_now.field = ignore; \
-    TRACE(("%s modify_now.%s to %d\n", \
-	   ((what == DEFAULT) && enabled) ? "reset" : "set", \
-	   #field, \
-	   xw->keyboard.modify_now.field)); \
-    TRACE(("%s ignore_now.%s %d\n", \
-	   ((what == DEFAULT) && enabled) ? "reset" : "set", \
-	   #field, xw->keyboard.ignore_now.field)); \
-    } while (0)
+#define SET_MOD_FKEYS(field, limit) \
+    if (what < limit) \
+	do { \
+	    xw->keyboard.modify_now.field = ((what == DEFAULT) && enabled) \
+					     ? xw->keyboard.modify_1st.field \
+					     : what; \
+	    xw->keyboard.ignore_now.field = ignore; \
+	    TRACE(("%s modify_now.%s to %d\n", \
+		   ((what == DEFAULT) && enabled) ? "reset" : "set", \
+		   #field, \
+		   xw->keyboard.modify_now.field)); \
+	    TRACE(("%s ignore_now.%s %d\n", \
+		   ((what == DEFAULT) && enabled) ? "reset" : "set", \
+		   #field, xw->keyboard.ignore_now.field)); \
+	} while (0)
 
     switch (which) {
     case modifyKeyboard:
-	SET_MOD_FKEYS(allow_keys);
+	if (ignore)		/* subparameter is not supported here */
+	    break;
+	SET_MOD_FKEYS(allow_keys, 16);
 	break;
     case modifyCursorKeys:
-	SET_MOD_FKEYS(cursor_keys);
+	SET_MOD_FKEYS(cursor_keys, maxMfkModes);
 	break;
     case modifyFunctionKeys:
-	SET_MOD_FKEYS(function_keys);
+	SET_MOD_FKEYS(function_keys, maxMfkModes);
 	break;
     case modifyKeypadKeys:
-	SET_MOD_FKEYS(keypad_keys);
+	SET_MOD_FKEYS(keypad_keys, maxMfkModes);
 	break;
     case modifyModifierKeys:
-	SET_MOD_FKEYS(modify_keys);
+	SET_MOD_FKEYS(modify_keys, maxMfkModes);
 	break;
     case modifyOtherKeys:
-	SET_MOD_FKEYS(other_keys);
+	SET_MOD_FKEYS(other_keys, maxMokModes);
 	SET_MIN_MOD(xw, what);
 	TRACE(("set min_mod to %d\n", xw->work.min_mod));
 	break;
     case modifySpecialKeys:
-	SET_MOD_FKEYS(special_keys);
+	SET_MOD_FKEYS(special_keys, maxMfkModes);
 	break;
     case modifyStringKeys:
-	SET_MOD_FKEYS(string_keys);
+	/* SET_MOD_FKEYS(string_keys); */
 	break;
     }
 #undef SET_MOD_FKEYS
@@ -2457,7 +2483,7 @@ set_fmt_fkeys(XtermWidget xw, int which, int what, Bool enabled)
 	SET_FMT_FKEYS(special_keys);
 	break;
     case modifyStringKeys:
-	SET_FMT_FKEYS(string_keys);
+	/* SET_FMT_FKEYS(string_keys); */
 	break;
     }
 #undef SET_FMT_FKEYS
@@ -2466,8 +2492,16 @@ set_fmt_fkeys(XtermWidget xw, int which, int what, Bool enabled)
 static void
 report_mod_fkeys(XtermWidget xw, int which)	/* XTQMODKEYS */
 {
+    Boolean valid = True;
+
 #define GET_MOD_FKEYS(field) \
-    reply.a_param[1] = (ParmType) xw->keyboard.modify_now.field
+    do { \
+	reply.a_param[1] = (ParmType) xw->keyboard.modify_now.field; \
+	if (xw->keyboard.ignore_now.field) { \
+	    reply.a_colon[1] = 1; \
+	    reply.a_param[2] = (ParmType) xw->keyboard.ignore_now.field; \
+	} \
+    } while (0)
 
     init_reply(ANSI_CSI);
     reply.a_pintro = '>';	/* replies look like a set-mode */
@@ -2498,18 +2532,31 @@ report_mod_fkeys(XtermWidget xw, int which)	/* XTQMODKEYS */
 	GET_MOD_FKEYS(special_keys);
 	break;
     case modifyStringKeys:
-	GET_MOD_FKEYS(string_keys);
+	/* GET_MOD_FKEYS(string_keys); */
+	valid = False;
+	break;
+    default:
+	valid = False;
 	break;
     }
-    unparseseq(xw, &reply);
+    if (valid)
+	unparseseq(xw, &reply);
 #undef GET_MOD_FKEYS
 }
 
 static void
 report_fmt_fkeys(XtermWidget xw, int which)	/* XTQFMTKEYS */
 {
+    Boolean valid = True;
+
 #define GET_FMT_FKEYS(field) \
-    reply.a_param[1] = (ParmType) xw->keyboard.format_now.field
+    do { \
+	if (xw->keyboard.format_now.field == xw->keyboard.format_1st.field) { \
+	    reply.a_nparam = 1; \
+	} else { \
+	    reply.a_param[1] = (ParmType) xw->keyboard.format_now.field; \
+	} \
+    } while (0)
 
     init_reply(ANSI_CSI);
     reply.a_pintro = '>';	/* replies look like a set-mode */
@@ -2542,8 +2589,12 @@ report_fmt_fkeys(XtermWidget xw, int which)	/* XTQFMTKEYS */
     case modifyStringKeys:
 	GET_FMT_FKEYS(string_keys);
 	break;
+    default:
+	valid = False;
+	break;
     }
-    unparseseq(xw, &reply);
+    if (valid)
+	unparseseq(xw, &reply);
 #undef GET_FMT_FKEYS
 }
 #endif /* OPT_MOD_FKEYS */
@@ -2891,7 +2942,7 @@ show_writable_status(XtermWidget xw)
 static void
 resize_status_line(XtermWidget xw)
 {
-    TScreen *screen = TScreenOf(xw);
+    const TScreen *screen = TScreenOf(xw);
     XtGravity savedGravity = xw->misc.resizeGravity;
 
     TRACE_SL(screen->status_type
@@ -3149,8 +3200,12 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 	    }
 
 	    if (used) {
-		if (!screen->scroll_amt)
-		    ScrnUpdate(xw, use_row, use_col, 1, 1, 1);
+		if (!screen->scroll_amt) {
+		    ScrnUpdate(xw,
+			       use_row, use_col,
+			       1, Max(1, (screen->cur_col - use_col)),
+			       True);
+		}
 		break;
 	    }
 	}
@@ -3314,6 +3369,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 	 * tells us that a C1 would be legal.
 	 */
 	if (screen->wide_chars
+	    && screen->utf8_mode
 	    && (c >= 128 && c < 160)) {
 #if OPT_C1_PRINT
 	    if (screen->c1_printable) {
@@ -3535,6 +3591,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 		 */
 		TRACE(("...unexpected subparam usage\n"));
 		ResetState(sp);
+		sp->nextstate = CASE_IGNORE;
 		break;
 	    }
 	}
@@ -4480,7 +4537,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 		    /* This is more complicated than I'd like, but it should
 		     * properly eat all the parameters for unsupported modes.
 		     */
-		    if_OPT_ISO_COLORS(screen, {
+		    if_OPT_ISO_COLOR2(screen, {
 			Boolean extended;
 			if (parse_extended_colors(xw, &value, &item,
 						  &extended)) {
@@ -4518,7 +4575,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 		    });
 		    break;
 		case 48:
-		    if_OPT_ISO_COLORS(screen, {
+		    if_OPT_ISO_COLOR2(screen, {
 			Boolean extended;
 			if (parse_extended_colors(xw, &value, &item,
 						  &extended)) {
@@ -4756,8 +4813,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 	    TRACE(("%s\n", ((sp->parsestate[c] == CASE_HP_MEM_LOCK)
 			    ? "CASE_HP_MEM_LOCK"
 			    : "CASE_HP_MEM_UNLOCK")));
-	    if (screen->scroll_amt)
-		FlushScroll(xw);
+	    ScrollJump(xw, screen->scroll_amt);
 	    if (sp->parsestate[c] == CASE_HP_MEM_LOCK)
 		set_tb_margins(screen, screen->cur_row, screen->bot_marg);
 	    else
@@ -4776,8 +4832,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 		    || bot == 0)
 		    bot = MaxRows(screen);
 		if (bot > top) {
-		    if (screen->scroll_amt)
-			FlushScroll(xw);
+		    ScrollJump(xw, screen->scroll_amt);
 		    set_tb_margins(screen, top - 1, bot - 1);
 		    CursorSet(screen, 0, 0, xw->flags);
 		}
@@ -4951,7 +5006,10 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 
 		HideCursor(xw);
 
-		switch (GetParam(0)) {
+		if ((value = GetParam(0)) == INITIAL_CURSOR)
+		    value = screen->initial_cursor;
+
+		switch (value) {
 		case DEFAULT:
 		    /* FALLTHRU */
 		case DEFAULT_STYLE:
@@ -5282,9 +5340,10 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 	    TRACE(("CASE_ST: End of String (%lu bytes) (mode=%d)\n",
 		   (unsigned long) sp->string_used,
 		   sp->string_mode));
-	    ResetState(sp);
-	    if (!sp->string_used && !sp->string_args)
+	    if (!sp->string_used && !sp->string_args) {
+		ResetState(sp);
 		break;
+	    }
 	    if (sp->string_skip) {
 		xtermWarning("Ignoring too-long string (%lu) for mode %#02x\n",
 			     (unsigned long) sp->string_used,
@@ -5323,6 +5382,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 		    }
 		}
 	    }
+	    ResetState(sp);
 	    break;
 
 	case CASE_SOS:
@@ -6309,6 +6369,46 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 	    ResetState(sp);
 	    break;
 
+#if OPT_DEC_RECTOPS
+	case CASE_XTERM_MARGINS:	/* XTMARGINS */
+	    TRACE(("CASE_XTERM_MARGINS\n"));
+	    if (screen->vtXX_level >= 4) {
+		if (nparam <= 0) {
+		    screen->margin_opts = screen->margin_opts0;
+		} else {
+		    for (count = 0; count < nparam; ++count) {
+			value = use_default_value(count, screen->margin_opts0);
+			if (value)
+			    screen->margin_opts |= value;
+			else
+			    screen->margin_opts = 0;
+		    }
+		}
+		TRACE(("...margin_opts: %d\n", screen->margin_opts));
+	    }
+	    ResetState(sp);
+	    break;
+
+	case CASE_XTERM_REPORT_MARGINS:	/* XTMARGINS */
+	    if (screen->vtXX_level >= 4) {
+		if (nparam == 1 && GetParam(0) == DEFAULT) {
+		    init_reply(ANSI_CSI);
+		    reply.a_pintro = '>';
+		    reply.a_param[0] = 0;
+		    if (screen->margin_opts) {
+			reply.a_nparam = 2;
+			reply.a_param[1] = (ParmType) screen->margin_opts;
+		    } else {
+			reply.a_nparam = 1;
+		    }
+		    reply.a_final = 'e';
+		    unparseseq(xw, &reply);
+		}
+	    }
+	    ResetState(sp);
+	    break;
+#endif
+
 #if OPT_MOD_FKEYS
 	case CASE_SET_FMT_KEYS:
 	    TRACE(("CASE_SET_FMT_KEYS\n"));
@@ -6319,7 +6419,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 			      : DEFAULT);
 		set_fmt_fkeys(xw, first, second, True);
 	    } else {
-		for (value = 1; value <= 5; ++value)
+		for (value = 1; value < maxModkeyModes; ++value)
 		    set_fmt_fkeys(xw, value, DEFAULT, True);
 	    }
 	    ResetState(sp);
@@ -6350,7 +6450,7 @@ doparsing(XtermWidget xw, unsigned c, struct ParseState *sp)
 		    set_mod_fkeys(xw, first, second, True, 0);
 		}
 	    } else {
-		for (value = 1; value <= 5; ++value)
+		for (value = 1; value < maxModkeyModes; ++value)
 		    set_mod_fkeys(xw, value, DEFAULT, True, 0);
 	    }
 	    ResetState(sp);
@@ -6710,8 +6810,7 @@ update_the_screen(XtermWidget xw)
     TScreen *screen = TScreenOf(xw);
     Boolean moved;
 
-    if (screen->scroll_amt)
-	FlushScroll(xw);
+    ScrollJump(xw, screen->scroll_amt);
     moved = CursorMoved(screen);
     if (screen->cursor_set && moved) {
 	if (screen->cursor_state)
@@ -7575,8 +7674,7 @@ dpmodes(XtermWidget xw, BitFunc func)
 	case srm_DECSCLM:	/* (slow scroll)        */
 	    if (IsSM()) {
 		screen->jumpscroll = 0;
-		if (screen->scroll_amt)
-		    FlushScroll(xw);
+		ScrollJump(xw, screen->scroll_amt);
 	    } else
 		screen->jumpscroll = 1;
 	    (*func) (&xw->flags, SMOOTHSCROLL);
@@ -7778,6 +7876,8 @@ dpmodes(XtermWidget xw, BitFunc func)
 	case srm_DECLRMM:
 	    if (screen->vtXX_level >= 4) {	/* VT420 */
 		(*func) (&xw->flags, LEFT_RIGHT);
+		TRACE(("DECSET DECLRMM %s\n",
+		       BtoS(xw->flags & LEFT_RIGHT)));
 		set_left_right_margin_mode(xw);
 	    }
 	    break;
@@ -8436,8 +8536,7 @@ restoremodes(XtermWidget xw)
 	case srm_DECSCLM:	/* (slow scroll)        */
 	    if (screen->save_modes[DP_DECSCLM] & SMOOTHSCROLL) {
 		screen->jumpscroll = 0;
-		if (screen->scroll_amt)
-		    FlushScroll(xw);
+		ScrollJump(xw, screen->scroll_amt);
 	    } else
 		screen->jumpscroll = 1;
 	    bitcpy(&xw->flags, screen->save_modes[DP_DECSCLM], SMOOTHSCROLL);
@@ -9385,7 +9484,7 @@ unparseseq(XtermWidget xw, const ANSI *ap)
 		} else if (ap->a_delim) {
 		    unparseputs(xw, ap->a_delim);
 		} else {
-		    unparseputc(xw, ';');
+		    unparseputc(xw, ap->a_colon[i] ? ':' : ';');
 		}
 	    }
 	    switch (ap->a_radix[i]) {
@@ -9545,9 +9644,7 @@ FromAlternate(XtermWidget xw, Bool clearFirst)
 
     if (screen->whichBuf != 0) {
 	TRACE(("FromAlternate\n"));
-	if (screen->scroll_amt) {
-	    FlushScroll(xw);
-	}
+	ScrollJump(xw, screen->scroll_amt);
 	if (clearFirst)
 	    ClearScreen(xw);
 	SwitchBufs(xw, 0, False);
@@ -9576,9 +9673,7 @@ SwitchBufs(XtermWidget xw, int toBuf, Bool clearFirst)
     SwitchBufPtrs(xw, toBuf);
 
     if ((top = INX2ROW(screen, 0)) < rows) {
-	if (screen->scroll_amt) {
-	    FlushScroll(xw);
-	}
+	ScrollJump(xw, screen->scroll_amt);
 	xtermClear2(xw,
 		    (int) OriginX(screen),
 		    (int) top * FontHeight(screen) + screen->border,
@@ -9592,7 +9687,7 @@ SwitchBufs(XtermWidget xw, int toBuf, Bool clearFirst)
 }
 
 Bool
-CheckBufPtrs(TScreen *screen)
+CheckBufPtrs(const TScreen *screen)
 {
     return (screen->visbuf != NULL
 	    && screen->editBuf_index[0] != NULL
@@ -10661,7 +10756,7 @@ static const struct {
 #undef DATA
 
 void
-unparse_disallowed_ops(XtermWidget xw, char *value)
+unparse_disallowed_ops(XtermWidget xw, const char *value)
 {
     TScreen *screen = TScreenOf(xw);
     Cardinal j, k, jk;
@@ -10697,7 +10792,7 @@ unparse_disallowed_ops(XtermWidget xw, char *value)
 }
 
 void
-unparse_allowable_ops(XtermWidget xw, char *value)
+unparse_allowable_ops(XtermWidget xw, const char *value)
 {
     Cardinal j, k;
     char delim = ';';
@@ -10810,7 +10905,7 @@ VTInitialize(Widget wrequest,
 #endif
 
 #if OPT_ISO_COLORS
-    static XtResource fake_resources[] =
+    static const XtResource fake_resources[] =
     {
 #if OPT_256_COLORS
 # include <256colres.h>
@@ -10911,8 +11006,10 @@ VTInitialize(Widget wrequest,
 
 #if OPT_BOX_CHARS
     init_Bres(screen.force_box_chars);
+    init_Bres(screen.drawn_underlines);
     init_Bres(screen.force_packed);
     init_Bres(screen.assume_all_chars);
+    init_Ires(screen.line_width);
 #endif
 #if OPT_BOX_CHARS || OPT_WIDE_CHARS
     init_Bres(screen.force_all_chars);
@@ -10940,9 +11037,17 @@ VTInitialize(Widget wrequest,
 #endif
     init_Bres(screen.cursor_underline);
     init_Bres(screen.cursor_bar);
-    /* resources allow for underline or block, not (yet) bar */
+    /* resources allow for underline, block, or bar */
     InitCursorShape(screen, TScreenOf(request));
+    if (screen->cursor_underline)
+	screen->initial_cursor = STEADY_UNDERLINE;
+    else if (screen->cursor_bar)
+	screen->initial_cursor = STEADY_BAR;
+    else
+	screen->initial_cursor = STEADY_BLOCK;
 #if OPT_BLINK_CURS
+    if (screen->cursor_blink == cbTrue || screen->cursor_blink == cbAlways)
+	screen->initial_cursor--;	/* see XtCursorStyle */
     TRACE(("cursor_shape:%d blinks:%d\n",
 	   screen->cursor_shape,
 	   screen->cursor_blink));
@@ -11144,6 +11249,8 @@ VTInitialize(Widget wrequest,
     init_Bres(screen.allowTitleOp0);
     init_Bres(screen.allowWindowOp0);
 
+    init_Bres(screen.brokenCopyArea);
+
     init_Sres(screen.colorEvents);
 
 #if OPT_SCROLL_LOCK
@@ -11200,14 +11307,15 @@ VTInitialize(Widget wrequest,
 #endif
 
     /* make a copy so that editres cannot change the resource after startup */
+    /* *INDENT-EQLS* */
     screen->allowPasteControls = screen->allowPasteControl0;
-    screen->allowSendEvents = screen->allowSendEvent0;
-    screen->allowColorOps = screen->allowColorOp0;
-    screen->allowFontOps = screen->allowFontOp0;
-    screen->allowMouseOps = screen->allowMouseOp0;
-    screen->allowTcapOps = screen->allowTcapOp0;
-    screen->allowTitleOps = screen->allowTitleOp0;
-    screen->allowWindowOps = screen->allowWindowOp0;
+    screen->allowSendEvents    = screen->allowSendEvent0;
+    screen->allowColorOps      = screen->allowColorOp0;
+    screen->allowFontOps       = screen->allowFontOp0;
+    screen->allowMouseOps      = screen->allowMouseOp0;
+    screen->allowTcapOps       = screen->allowTcapOp0;
+    screen->allowTitleOps      = screen->allowTitleOp0;
+    screen->allowWindowOps     = screen->allowWindowOp0;
 
     if (!IsEmpty(screen->colorEvents)) {
 	set_flags_from_list(screen->color_events,
@@ -11375,6 +11483,8 @@ VTInitialize(Widget wrequest,
 #if OPT_DEC_RECTOPS
     init_Ires(screen.checksum_ext0);
     screen->checksum_ext = screen->checksum_ext0;
+    init_Ires(screen.margin_opts0);
+    screen->margin_opts = screen->margin_opts0;
 #endif
 
 #if OPT_ISO_COLORS
@@ -11596,7 +11706,8 @@ VTInitialize(Widget wrequest,
 	    TRACE(("reset render_font since there is no face_name\n"));
 	}
     }
-#endif
+#endif /* OPT_RENDERFONT */
+    disableCopyArea(wnew);
 
 #if OPT_WIDE_CHARS
     /* setup data for next call */
@@ -12042,12 +12153,10 @@ VTInitialize(Widget wrequest,
 void
 releaseCursorGCs(XtermWidget xw)
 {
-    TScreen *screen = TScreenOf(xw);
-    VTwin *win = WhichVWin(screen);
     int n;
 
     for_each_curs_gc(n) {
-	freeCgs(xw, win, (CgsEnum) n);
+	freeCgs(xw, WhichVWin(TScreenOf(xw)), (CgsEnum) n);
     }
 }
 
@@ -12117,7 +12226,7 @@ VTDestroy(Widget w GCC_UNUSED)
     XtermWidget xw = (XtermWidget) w;
     TScreen *screen = TScreenOf(xw);
     Display *dpy = screen->display;
-    Cardinal n, k;
+    Cardinal n;
 
     StopBlinking(xw);
 
@@ -12304,7 +12413,10 @@ VTDestroy(Widget w GCC_UNUSED)
     TRACE_FREE_LEAK(xw->misc.default_font.f_wb);
 #endif
 
+#ifndef NO_ACTIVE_ICON
     TRACE_FREE_LEAK(xw->work.wm_name);
+#endif
+
     freeFontLists(&(xw->work.fonts.x11));
 #if OPT_RENDERFONT
     freeFontLists(&(xw->work.fonts.xft));
@@ -12320,6 +12432,7 @@ VTDestroy(Widget w GCC_UNUSED)
 #endif
     freeFontLists(&(screen->cacheVTFonts.fonts.x11));
     for (n = 0; n < NMENUFONTS; ++n) {
+	Cardinal k;
 	for (k = 0; k < fMAX; ++k) {
 	    if (screen->menu_font_names[n][k] !=
 		screen->cacheVTFonts.menu_font_names[n][k]) {
@@ -12333,6 +12446,24 @@ VTDestroy(Widget w GCC_UNUSED)
 	}
     }
 #endif
+    for (n = 0; n < NMENUFONTS; ++n) {
+	Cardinal k;
+	for (k = 0; k < MaxXftCache; ++k) {
+#define CLOSE_XFT(name) closeCachedXft(screen, screen->name[n].cache[k].font)
+	    CLOSE_XFT(renderFontNorm);
+	    CLOSE_XFT(renderFontBold);
+#if OPT_WIDE_ATTRS || OPT_RENDERWIDE
+	    CLOSE_XFT(renderFontItal);
+	    CLOSE_XFT(renderFontBtal);
+#endif
+#if OPT_RENDERWIDE
+	    CLOSE_XFT(renderWideNorm);
+	    CLOSE_XFT(renderWideBold);
+	    CLOSE_XFT(renderWideItal);
+	    CLOSE_XFT(renderWideBtal);
+#endif
+	}
+    }
 
 #if OPT_BLINK_CURS
     TRACE_FREE_LEAK(screen->cursor_blink_s);
@@ -12694,6 +12825,8 @@ VTRealize(Widget w,
     }
     memset(screen->fnts, 0, sizeof(screen->fnts));
 
+    init_cachedCgs(xw);
+
     if (!xtermLoadFont(xw,
 		       myfont,
 		       False,
@@ -12867,6 +13000,7 @@ VTRealize(Widget w,
 	screen->fullVwin.drawable = screen->fullVwin.window;
     }
 #endif /* USE_DOUBLE_BUFFER */
+
     screen->event_mask = values->event_mask;
 
 #ifndef NO_ACTIVE_ICON
@@ -13393,8 +13527,10 @@ set_cursor_outline_gc(XtermWidget xw,
 		      Pixel bg,
 		      Pixel cc)
 {
+#ifndef NO_ACTIVE_ICON
     TScreen *screen = TScreenOf(xw);
     VTwin *win = WhichVWin(screen);
+#endif
     CgsEnum cgsId = gcVTcursOutline;
 
     if (cc == bg)
@@ -14934,7 +15070,7 @@ set_cursor_gcs(XtermWidget xw)
      */
 
     TRACE(("set_cursor_gcs cc=%#lx, fg=%#lx, bg=%#lx\n", cc, fg, bg));
-    if (win != NULL && (cc != bg)) {
+    if (cc != bg) {
 	Pixel xx = ((fg == cc) ? bg : cc);
 
 	/* set the fonts to the current one */

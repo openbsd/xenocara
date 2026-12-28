@@ -1,7 +1,7 @@
-/* $XTermId: VTPrsTbl.c,v 1.131 2025/06/24 07:40:25 tom Exp $ */
+/* $XTermId: VTPrsTbl.c,v 1.134 2026/11/01 20:25:25 tom Exp $ */
 
 /*
- * Copyright 1999-2024,2025 by Thomas E. Dickey
+ * Copyright 1999-2025,2026 by Thomas E. Dickey
  *
  *                         All Rights Reserved
  *
@@ -4175,7 +4175,7 @@ CASE_GROUND_STATE,
 CASE_GROUND_STATE,
 /*	d		e		f		g	*/
 CASE_GROUND_STATE,
-CASE_GROUND_STATE,
+CASE_XTERM_REPORT_MARGINS,
 CASE_GROUND_STATE,
 CASE_GROUND_STATE,
 /*	h		i		j		k	*/
@@ -4335,7 +4335,7 @@ CASE_GROUND_STATE,
 CASE_GROUND_STATE,
 /*      adiaeresis      aring           ae              ccedilla        */
 CASE_GROUND_STATE,
-CASE_GROUND_STATE,
+CASE_XTERM_REPORT_MARGINS,
 CASE_GROUND_STATE,
 CASE_GROUND_STATE,
 /*      egrave          eacute          ecircumflex     ediaeresis      */
@@ -4825,7 +4825,7 @@ CASE_GROUND_STATE,
 CASE_DA2,
 /*	d		e		f		g	*/
 CASE_GROUND_STATE,
-CASE_GROUND_STATE,
+CASE_XTERM_MARGINS,
 CASE_SET_FMT_KEYS,
 CASE_XTERM_REPORT_FMT_KEYS,
 /*	h		i		j		k	*/
@@ -4985,7 +4985,7 @@ CASE_GROUND_STATE,
 CASE_DA2,
 /*      adiaeresis      aring           ae              ccedilla        */
 CASE_GROUND_STATE,
-CASE_GROUND_STATE,
+CASE_XTERM_MARGINS,
 CASE_SET_FMT_KEYS,
 CASE_XTERM_REPORT_FMT_KEYS,
 /*      egrave          eacute          ecircumflex     ediaeresis      */

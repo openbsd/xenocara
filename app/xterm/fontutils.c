@@ -1,4 +1,4 @@
-/* $XTermId: fontutils.c,v 1.798 2026/04/07 23:19:34 tom Exp $ */
+/* $XTermId: fontutils.c,v 1.804 2026/11/06 01:43:52 tom Exp $ */
 
 /*
  * Copyright 1998-2025,2026 by Thomas E. Dickey
@@ -201,7 +201,7 @@ set_font_height(const TScreen *screen, VTwin *win, int height)
 }
 
 static void
-set_font_width(TScreen *screen, VTwin *win, int width)
+set_font_width(const TScreen *screen, VTwin *win, int width)
 {
     (void) screen;
     SetFontWidth(screen, win, width);
@@ -669,7 +669,7 @@ xtermSpecialFont(XTermDraw * params)
     static char old_spacing[80];
     static FontNameProperties old_props;
 #endif
-    FontNameProperties *props;
+    const FontNameProperties *props;
     char *result = NULL;
     const char *weight;
     int pixel_size;
@@ -1197,7 +1197,7 @@ xtermFreeFontInfo(XTermFonts * target)
 
 #if OPT_REPORT_FONTS
 static void
-reportXCharStruct(const char *tag, XCharStruct * cs)
+reportXCharStruct(const char *tag, const XCharStruct * cs)
 {
     ReportFonts("\t\t%s:\n", tag);
     ReportFonts("\t\t\tlbearing: %d\n", cs->lbearing);
@@ -1220,7 +1220,7 @@ fillXCharStruct(XCharStruct * cs, short value)
 /* if the per-character data differs from the summary, that is a problem */
 static void
 compareXCharStruct(const char *tag,
-		   XCharStruct * actual,
+		   const XCharStruct * actual,
 		   const XCharStruct * expect)
 {
 #define CompareXCharStruct(field) \
@@ -1495,7 +1495,7 @@ loadBoldFP(XtermWidget xw,
     TRACE(("loadBoldFP (%s)\n", NonNull(*nameOutP)));
 
     if (!check_fontname(*nameOutP)) {
-	FontNameProperties *fp;
+	const FontNameProperties *fp;
 	char *normal = x_strdup(nameRef);
 
 	fp = get_font_name_props(screen->display, infoRef->fs, &normal);
@@ -1695,7 +1695,9 @@ xtermLoadFont(XtermWidget xw,
 	      int fontnum)
 {
     TScreen *screen = TScreenOf(xw);
+#ifndef NO_ACTIVE_ICON
     VTwin *win = WhichVWin(screen);
+#endif
 
     VTFontNames new_fnames;
     XTermFonts new_fonts[fMAX];
@@ -2108,7 +2110,7 @@ xtermLoadItalics(XtermWidget xw)
 	xtermCopyFontLists(xw, &target.fonts.x11, &source.fonts.x11)
 
 static void
-xtermCopyVTFontNames(VTFontNames * target, VTFontNames * source)
+xtermCopyVTFontNames(VTFontNames * target, const VTFontNames * source)
 {
 #define COPY_IT(name,field) \
     TRACE((".. "#name" = %s\n", NonNull(source->field))); \
@@ -2915,7 +2917,7 @@ reportXftFonts(XtermWidget xw,
 						+ 1 - missing));
 
 	if (XftNameUnparse(match, buffer, (int) sizeof(buffer))) {
-	    char *target;
+	    const char *target;
 	    char *source = buffer;
 	    while ((target = strtok(source, ":")) != NULL) {
 		ReportFonts("\t%s\n", target);
@@ -3284,7 +3286,7 @@ setRenderFontsize(XtermWidget xw, VTwin *win, XTermXftFonts *data, const char *t
 {
     XftFont *font = XftFp(data);
     if (font != NULL) {
-	TScreen *screen = TScreenOf(xw);
+	const TScreen *screen = TScreenOf(xw);
 	int width, height, ascent, descent;
 #ifdef DEBUG_XFT
 	int n;
@@ -3805,7 +3807,7 @@ xtermComputeFontInfo(XtermWidget xw,
 	if (XftFp(norm) == NULL) {
 	    TRACE(("...no TrueType font found for number %d, disable menu entry\n", fontnum));
 	    xw->work.render_font = False;
-	    update_font_renderfont();
+	    update_font_renderfont(xw);
 	    /* now we will fall through into the bitmap fonts */
 	} else {
 	    setBrokenBoxChars(xw, False);
@@ -4305,9 +4307,7 @@ xtermDrawBoxChar(XTermDraw * params,
     setCgsBack(params->xw, cgsWin, cgsId, getCgsBack(params->xw, cgsWin, gc));
     gc2 = getCgsGC(params->xw, cgsWin, cgsId);
 
-    thick = ((params->attr_flags & BOLD)
-	     ? (Max((unsigned) screen->fnt_high / 12, 1))
-	     : (Max((unsigned) screen->fnt_high / 16, 1)));
+    thick = (unsigned) LineThickness(screen, params->attr_flags);
     setXtermLineAttributes(screen->display, gc2,
 			   thick,
 			   ((ch < XtNumber(lines))
@@ -5191,7 +5191,7 @@ useFaceSizes(XtermWidget xw)
 int
 lookupRelativeFontSize(XtermWidget xw, int old, int relative)
 {
-    TScreen *screen = TScreenOf(xw);
+    const TScreen *screen = TScreenOf(xw);
     int m = -1;
 
     TRACE(("lookupRelativeFontSize(old=%d, relative=%d)\n", old, relative));

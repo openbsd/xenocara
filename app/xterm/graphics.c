@@ -1,4 +1,4 @@
-/* $XTermId: graphics.c,v 1.141 2026/04/07 23:17:57 tom Exp $ */
+/* $XTermId: graphics.c,v 1.143 2026/10/18 23:51:42 tom Exp $ */
 
 /*
  * Copyright 2013-2025,2026 by Thomas E. Dickey
@@ -245,8 +245,8 @@ deactivateSlot(unsigned n)
     }
 }
 
-extern RegisterNum
-read_pixel(Graphic *graphic, int x, int y)
+RegisterNum
+read_pixel(const Graphic *graphic, int x, int y)
 {
     return (((x) >= 0 &&
 	     (x) < (graphic)->actual_width &&
@@ -1299,7 +1299,7 @@ clip_area(int *orig_x, int *orig_y, int *orig_w, int *orig_h,
 }
 
 static Bool
-GetGraphicsOrder(TScreen *screen,
+GetGraphicsOrder(const TScreen *screen,
 		 int skip_clean,
 		 Graphic *ordered_graphics[MAX_GRAPHICS],
 		 unsigned *resultp)
