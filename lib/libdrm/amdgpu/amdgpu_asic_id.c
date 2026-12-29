@@ -119,7 +119,6 @@ static void amdgpu_parse_proc_cpuinfo(struct amdgpu_device *dev)
 
 	fp = fopen("/proc/cpuinfo", "r");
 	if (fp == NULL) {
-		fprintf(stderr, "%s\n", strerror(errno));
 		return;
 	}
 
