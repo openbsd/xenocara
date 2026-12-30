@@ -1285,11 +1285,15 @@ InsertChar (
         static Status status;
         len = XmbLookupString(ctx->login.xic, &event->xkey, strbuf,
                               sizeof (strbuf), &keysym, &status);
+        if (status != XLookupBoth) /* skip incomplete input or overflows */
+            return;
     } else {
         static XComposeStatus compose_status = {NULL, 0};
         len = XLookupString (&event->xkey, strbuf, sizeof (strbuf),
                              &keysym, &compose_status);
     }
+    if (memchr(strbuf, '\0', len) != NULL) /* skip NUL chars */
+	    return;
     strbuf[len] = '\0';
 
     /*
