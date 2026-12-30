@@ -801,7 +801,6 @@ SetUserAuthorization (struct display *d, struct verify_info *verify)
     int		setenv = 0;
     struct stat	statb;
     int		i;
-    int		magicCookie;
     char	**arg;
     int		foundListen = 0;
 
@@ -859,13 +858,11 @@ SetUserAuthorization (struct display *d, struct verify_info *verify)
 	 * R4 clients which only knew that, and used the first
 	 * matching entry will continue to function
 	 */
-	magicCookie = -1;
 	for (i = 0; i < d->authNum; i++)
 	{
 	    if (auths[i]->name_length == 18 &&
 		!strncmp (auths[i]->name, "MIT-MAGIC-COOKIE-1", 18))
 	    {
-		magicCookie = i;
 		writeLocalAuth (new, auths[i], d->name, d->listenTcp);
 		break;
 	    }
