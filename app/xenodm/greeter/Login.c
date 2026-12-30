@@ -1288,9 +1288,8 @@ InsertChar (
         if (status != XLookupBoth) /* skip incomplete input or overflows */
             return;
     } else {
-        static XComposeStatus compose_status = {NULL, 0};
-        len = XLookupString (&event->xkey, strbuf, sizeof (strbuf),
-                             &keysym, &compose_status);
+        len = XLookupString(&event->xkey, strbuf, sizeof (strbuf),
+                             &keysym, NULL);
     }
     if (memchr(strbuf, '\0', len) != NULL) /* skip NUL chars */
 	    return;
