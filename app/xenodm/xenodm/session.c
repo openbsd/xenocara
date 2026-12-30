@@ -280,12 +280,16 @@ SessionExit (struct display *d, int status, bool removeAuth)
     else
 	ResetServer (d);
     if (removeAuth) {
-	if (setgid (verify.gid) == -1) {
-	    LogError( "SessionExit: setgid: %s\n", strerror(errno));
+	if (setgroups(1, &verify.gid) == -1) {
+	    LogError("SessionExit: setgroups: %s\n", strerror(errno));
 	    exit(status);
 	}
-	if (setuid (verify.uid) == -1) {
-	    LogError( "SessionExit: setuid: %s\n", strerror(errno));
+	if (setresgid(verify.gid, verify.gid, verify.gid) == -1) {
+	    LogError( "SessionExit: setresgid: %s\n", strerror(errno));
+	    exit(status);
+	}
+	if (setresuid(verify.uid, verify.uid, verify.uid) == -1) {
+	    LogError( "SessionExit: setresuid: %s\n", strerror(errno));
 	    exit(status);
 	}
 	RemoveUserAuthorization (d, &verify);
