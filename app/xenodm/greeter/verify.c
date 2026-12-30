@@ -110,7 +110,7 @@ Verify (struct display *d, struct greet_info *greet, struct verify_info *verify)
 		explicit_bzero(greet->password, strlen(greet->password));
 		return 0;
 	}
-	if ((style = login_getstyle(lc, style, "xdm")) == NULL) {
+	if ((style = login_getstyle(lc, style, "auth-xdm")) == NULL) {
 		Debug("login_getstyle() failed.\n");
 		explicit_bzero(greet->password, strlen(greet->password));
 		return 0;
@@ -147,7 +147,7 @@ Verify (struct display *d, struct greet_info *greet, struct verify_info *verify)
 		return 0;
 	}
 	/* Run the approval script */
-	if (!auth_approval(as, lc, greet->name, "auth-xdm")) {
+	if (!auth_approval(as, lc, greet->name, "xdm")) {
 		Debug("login not approved\n");
 		auth_close(as);
 		login_close(lc);
