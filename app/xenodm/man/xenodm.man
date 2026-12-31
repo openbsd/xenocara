@@ -23,7 +23,7 @@
 .\" from The Open Group.
 .\"
 .\"
-.Dd $Mdocdate: August 30 2021 $
+.Dd $Mdocdate: December 31 2026 $
 .Dt XENODM 1
 .Os __xorgversion__
 .Sh NAME
@@ -438,6 +438,8 @@ This option can be used when the server tends to grow without bound over time,
 in order to limit the amount of time the server is run.
 The default value is
 .Cm false .
+Servers using authorization are always terminated between sessions so that
+old clients and authorizations cannot persist into the next session.
 .It Ic DisplayManager. Ns Ar DISPLAY Ns Ic .userPath
 .Nm
 sets the

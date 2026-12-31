@@ -674,7 +674,9 @@ StopDisplay (struct display *d)
 static void
 RestartDisplay (struct display *d, bool forceReserver)
 {
-    if (d->serverPid != -1 && (forceReserver || d->terminateServer))
+    /* A reset can reload the previous session's authorization. */
+    if (d->serverPid != -1 &&
+        (forceReserver || d->terminateServer || d->authorize))
     {
 	kill (d->serverPid, d->termSignal);
 	d->status = phoenix;
